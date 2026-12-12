@@ -43,3 +43,19 @@
   .sync-row:has(button) { flex-wrap: wrap; }
   .preferences .settings-actions .button { flex: auto; }
 }
+
+.sync-failure {
+  width: min(408px, calc(100vw - 32px)); padding: 22px;
+  border: 1px solid var(--line); border-radius: 14px; color: inherit;
+  box-shadow: 0 14px 48px #24133333;
+}
+.sync-failure::backdrop { background: #24193455; }
+.sync-failure h2 { display: flex; align-items: center; gap: 9px; font-size: 17px; }
+.sync-failure h2 svg { color: #ae482c; }
+.sync-failure p { margin: 12px 0 22px; font-size: 14px; line-height: 1.6; color: var(--muted); overflow-wrap: anywhere; }
+.sync-failure > div { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+.sync-failure .button { border-radius: 8px; }
+@media (max-width: 420px) {
+  .sync-failure .button { width: 100%; min-height: 40px; }
+  .sync-failure .primary { order: -1; }
+}
