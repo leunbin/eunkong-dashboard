@@ -1,4 +1,6 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
+import { localDay } from '../storage/dates'
+import { filterTasks, WorkFilters, type Filters } from '../features/work/WorkFilters'
 import { Check, ChevronRight, FolderOpen, Menu } from 'lucide-react'
 import { ProjectSidebar, type CategoryForm } from '../features/projects/ProjectSidebar'
 import { ProjectsHome } from '../features/projects/ProjectsHome'
@@ -39,6 +41,8 @@ export function App() {
   const [categoryForm, setCategoryForm] = useState<CategoryForm>()
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [cards, setCards] = useState<Card[]>([])
+  const [filters, setFilters] = useState<Filters>({})
+  const visibleCards = filterTasks(cards, filters)
   const [unreadable, setUnreadable] = useState(0)
   const [working, setWorking] = useState(true)
   const [notice, setNotice] = useState<{ text: string; error?: boolean }>()
@@ -88,6 +92,7 @@ export function App() {
   }
 
   function applyProject(project: Awaited<ReturnType<typeof readProject>>, mode: typeof projectMode, route?: DocumentRoute) {
+    setFilters({})
     setVault(project.vault)
     setCategory(project.category)
     setCards(project.cards)
@@ -95,7 +100,7 @@ export function App() {
     setProjectMode(mode)
     if (!route) return
     if (project.document) openDraft(project.document)
-    else if (route.kind === 'new' && (!route.path.length || project.category)) openDraft(newCard('backlog', route.path))
+    else if (route.kind === 'new' && project.category) openDraft(newCard('backlog', route.path))
     else setNotice({ text: '해당 업무를 찾을 수 없습니다.', error: true })
   }
 
@@ -104,7 +109,7 @@ export function App() {
     setRootVault(data.root)
     setCategories(data.tree)
     applyProject(data.project, data.route ? 'list' : 'board', data.route)
-    if (data.route) setView('project')
+    if (data.route) setView(data.project.category ? 'project' : 'home')
     setCategoryForm(undefined)
     setExpanded(new Set())
   }
@@ -169,7 +174,7 @@ export function App() {
       const project = await readProject(rootVault, categories, next, route)
       setNotice(undefined)
       applyProject(project, mode, route)
-      setView('project')
+      setView(project.category ? 'project' : 'home')
       setSidebarOpen(false)
     } catch (error) {
       setNotice({ text: messageFor(error, '프로젝트의 업무를 불러올 수 없습니다.'), error: true })
@@ -221,6 +226,7 @@ export function App() {
       setVault(scope)
       setCategory({ path, directory, children: [] })
       setProjectMode('board')
+      setFilters({})
       setCards(result.cards)
       setUnreadable(result.unreadable)
       setCategoryForm(undefined)
@@ -378,7 +384,7 @@ export function App() {
 
   function newCard(status: Status, projectPath = category?.path): Card {
     const now = new Date().toISOString()
-    return { id: crypto.randomUUID(), title: '', status, createdAt: now, updatedAt: now, body: '', source: null, projectPath }
+    return { id: crypto.randomUUID(), title: '', status, startDate: localDay(new Date(now)), createdAt: now, updatedAt: now, body: '', source: null, projectPath }
   }
 
   function create(status: Status = 'backlog') {
@@ -405,7 +411,8 @@ export function App() {
       }
       setDraft(current => current?.card.id === card.id ? {
         ...current,
-        card: { ...card, title: current.card.title, status: current.card.status },
+        card: { ...card, title: current.card.title, status: current.card.status,
+          startDate: current.card.startDate, dueDate: current.card.dueDate },
       } : current)
       setSaved(true)
     } catch (error) {
@@ -458,7 +465,7 @@ export function App() {
 
   const connectionStatus = vault ? '연결됨' : folder ? '권한 확인 필요' : '연결되지 않음'
 
-  const projectName = category?.directory.name ?? '기본 프로젝트'
+  const projectName = category?.directory.name ?? ''
   const connectPanel = !vault && <section className="connect-panel">
     <div className="folder-icon"><FolderOpen size={24} /></div>
     <div><h2>저장 폴더</h2>
@@ -493,7 +500,7 @@ export function App() {
         </>}
       </header>
       <div className={draft ? 'workspace document-workspace' : 'workspace'}>
-        {draft && vault ? <WorkDocument draft={draft} vault={vault} saving={saving} deleting={deleting}
+        {draft && vault ? <WorkDocument projectPath={category?.path ?? draft.card.projectPath} draft={draft} vault={vault} saving={saving} deleting={deleting}
           editorBusy={editorBusy} closeDraft={closeDraft} projectMode={projectMode} saveError={saveError}
           dirty={dirty} saved={saved} save={save} removeWork={removeWork}
           deleteError={deleteError} setDraft={setDraft} relativeRoot={relativeRoot} setEditorBusy={setEditorBusy} /> : view === 'home' ? <ProjectsHome rootVault={rootVault} working={working} setSidebarOpen={setSidebarOpen} startCategory={startCategory}
@@ -503,8 +510,10 @@ export function App() {
           removeProject={removeProject} projectMode={projectMode} onModeChange={mode => {
             setCardMenu(undefined)
             setProjectMode(mode)
-          }} notice={notice} unreadable={unreadable} cards={cards} begin={begin}
-          board={<WorkBoard cards={cards} drop={drop} dragging={dragging} hasDraft={!!draft}
+          }} notice={notice} unreadable={unreadable} cards={visibleCards} begin={begin}
+          filters={<WorkFilters value={filters} count={visibleCards.length} total={cards.length}
+            onChange={next => { setCardMenu(undefined); setFilters(next) }} />}
+          board={<WorkBoard cards={visibleCards} drop={drop} dragging={dragging} hasDraft={!!draft}
             working={working} setDrop={setDrop} setDragging={setDragging} move={move}
             vault={vault} create={create} cardMenu={cardMenu} setCardMenu={setCardMenu} begin={begin} />}
         /> : <SettingsPanel folder={folder} connectionStatus={connectionStatus} supported={supported} working={working}

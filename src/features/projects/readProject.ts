@@ -13,7 +13,7 @@ export function findProject(categories: Category[], path: string[]) {
   return category
 }
 
-function* projectFolders(categories: Category[]): Generator<Category> {
+export function* projectFolders(categories: Category[]): Generator<Category> {
   for (const category of categories) {
     yield category
     yield* projectFolders(category.children)

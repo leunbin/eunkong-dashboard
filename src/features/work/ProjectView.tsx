@@ -23,13 +23,14 @@ type Props = {
   unreadable: number
   cards: Card[]
   begin: (card: Card) => void
+  filters: ReactNode
   board: ReactNode
 }
 
 export function ProjectView({
   category, projectEdit, working, setProjectEdit, saveProjectName, isProjectMutating,
   editProjectName, projectName, vault, create, removeProject, projectMode,
-  onModeChange, notice, unreadable, cards, begin, board,
+  onModeChange, notice, unreadable, cards, begin, board, filters,
 }: Props) {
   return <>
     <div className="page-heading">
@@ -67,6 +68,7 @@ export function ProjectView({
         <List size={16} /> 목록 보기
       </button>
     </div>
+    {filters}
     {notice && <p role={notice.error ? 'alert' : 'status'} className={'notice' + (notice.error ? ' error' : '')}>{notice.text}</p>}
     {unreadable > 0 && <p className="notice" role="status">카드 형식과 일치하지 않거나 읽을 수 없는 파일 {unreadable}개가 있습니다.</p>}
     {projectMode === 'list' ? <WorkList cards={cards} onOpen={begin} working={working} /> : board}

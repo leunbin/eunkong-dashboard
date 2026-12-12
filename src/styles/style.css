@@ -5,3 +5,29 @@
 @import './responsive.css';
 @import './attachments.css';
 @import './projects.css';
+
+:is(.rich-commands, .command-menu, .rich-file-picker, .card-status-menu) {
+  padding: 5px; background: white; border: 1px solid var(--line); border-radius: 6px;
+  box-shadow: 0 7px 22px #31224b23;
+}
+:is(.rich-commands, .command-menu, .rich-file-results, .card-status-menu) button,
+select option {
+  border: 0; border-radius: 0; padding: 5px 8px; background: transparent;
+  color: inherit; text-align: left; font-size: 13px; font-weight: 400;
+}
+:is(.rich-commands, .command-menu, .rich-file-results, .card-status-menu) button:is(:hover, [aria-selected=true], [aria-checked=true]),
+select option:is(:hover, :checked, :focus-visible) { background: #e9e0ee; }
+
+@supports (appearance: base-select) {
+  select, select::picker(select), .new-task-picker select.button { appearance: base-select; }
+  select::picker(select) {
+    padding: 5px; background: white; border: 1px solid var(--line); border-radius: 6px;
+    box-shadow: 0 7px 22px #31224b23;
+    margin-block: 4px; max-height: min(224px, 45dvh); overscroll-behavior: contain;
+    width: max-content; min-width: min(210px, 90vw); max-width: min(360px, 90vw);
+    color: #25203a; scrollbar-width: none;
+  }
+  select option { white-space: normal; overflow-wrap: anywhere; cursor: pointer; }
+  select option::checkmark, .new-task-picker select::picker-icon { display: none; }
+  select::picker-icon { color: currentColor; margin-left: 8px; }
+}

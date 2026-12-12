@@ -3,8 +3,6 @@
 .rich-image-attachment img { display: block; max-width: 100%; max-height: 540px; width: auto; height: auto; }
 .rich-file-picker {
   position: fixed; z-index: 7; display: flex; flex-direction: column; width: min(330px, calc(100vw - 16px));
-  padding: 6px; border: 1px solid var(--line); border-radius: 7px; background: white;
-  box-shadow: 0 7px 22px #31224b23;
 }
 .rich-file-picker > input {
   flex: none; padding: 7px 8px; width: 100%; border: 1px solid var(--line); border-radius: 4px; font-size: 13px;
@@ -16,9 +14,7 @@
 .rich-file-results::-webkit-scrollbar { display: none; }
 .rich-file-results button {
   display: grid; gap: 2px; content-visibility: auto; contain-intrinsic-block-size: auto 35px;
-  padding: 6px 8px; border: 0; background: transparent; color: inherit; text-align: left; font-size: 13px;
 }
-.rich-file-results button[aria-selected=true], .rich-file-results button:hover { background: #e9e0ee; }
 .rich-file-results strong, .rich-file-results small { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rich-file-results small, .rich-file-results > span { color: var(--muted); }
 .rich-file-results > span { padding: 8px; font-size: 12px; }

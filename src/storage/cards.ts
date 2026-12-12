@@ -1,3 +1,4 @@
+import { localDay, readDay } from './dates'
 import { isScalar, isSeq, parseDocument } from 'yaml'
 import { ConflictError, statuses, type Card, type Status, type Vault } from './types'
 import { isWorkspacePath } from './attachments'
@@ -25,6 +26,8 @@ function parseCard(source: string, filename: string, legacyNumber?: string, flat
   const parts = isSeq(path) ? path.items.map(item => isScalar(item) ? item.value : undefined) : []
   const projectPath = parts.every(part => typeof part === 'string') && isWorkspacePath(parts) ? parts : undefined
   return { id, title, status, createdAt, updatedAt, source, workNumber, projectPath,
+    startDate: readDay(document.get('startDate')) ?? localDay(new Date(createdAt)),
+    dueDate: readDay(document.get('dueDate')),
     workFilename: flatWork ? filename : undefined, body: source.slice(match[0].length) }
 }
 
@@ -161,6 +164,9 @@ async function writeCardContents(vault: Vault, card: Card): Promise<Card> {
     yaml.set('id', card.id)
     yaml.set('title', card.title)
     yaml.set('status', card.status)
+    yaml.set('startDate', card.startDate)
+    if (card.dueDate) yaml.set('dueDate', card.dueDate)
+    else yaml.delete('dueDate')
     yaml.set('createdAt', card.createdAt)
     yaml.set('updatedAt', updatedAt)
     if (card.workFilename) yaml.set('workNumber', card.workNumber)

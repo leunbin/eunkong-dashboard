@@ -5,6 +5,8 @@ export type Card = {
   id: string
   title: string
   status: Status
+  startDate: string
+  dueDate?: string
   createdAt: string
   updatedAt: string
   body: string

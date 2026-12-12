@@ -1,3 +1,4 @@
+import { localDay } from '../../storage/dates'
 import { useEffect, useEffectEvent } from 'react'
 import type { Card, Status } from '../../storage/types'
 
@@ -15,8 +16,10 @@ export function useWorkDraft(
   const body = draft?.text ?? ''
   const title = draft?.card.title.trim() || '제목 없음'
   const dirty = !!draft && (existing
-    ? existing.title !== title || existing.status !== draft.card.status || existing.body !== body
-    : Boolean(draft.card.title.trim() || body.trim() || draft.card.status !== draft.initialStatus))
+    ? existing.title !== title || existing.status !== draft.card.status || existing.body !== body ||
+      existing.startDate !== draft.card.startDate || existing.dueDate !== draft.card.dueDate
+    : Boolean(draft.card.title.trim() || body.trim() || draft.card.status !== draft.initialStatus ||
+      draft.card.dueDate || draft.card.startDate !== localDay(new Date(draft.card.createdAt))))
   const pending = dirty && canSave
   const autoSave = useEffectEvent(() => { void save() })
 

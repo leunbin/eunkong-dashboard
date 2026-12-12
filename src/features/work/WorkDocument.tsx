@@ -6,6 +6,7 @@ import type { Draft } from './useWorkDraft'
 const DocumentBody = lazy(() => import('../editor/DocumentBody').then(module => ({ default: module.DocumentBody })))
 
 type Props = {
+  projectPath?: string[]
   draft: Draft
   vault: Vault
   saving: boolean
@@ -25,7 +26,7 @@ type Props = {
 }
 
 export function WorkDocument({
-  draft, vault, saving, deleting, editorBusy, closeDraft, projectMode, saveError, dirty,
+  projectPath, draft, vault, saving, deleting, editorBusy, closeDraft, projectMode, saveError, dirty,
   saved, save, removeWork, deleteError, setDraft, relativeRoot, setEditorBusy,
 }: Props) {
   return <section className="work-document" aria-label="업무 상세">
@@ -50,6 +51,8 @@ export function WorkDocument({
           const title = event.target.value
           setDraft(current => current && { ...current, card: { ...current.card, title } })
         }} />
+      <div className="task-project"><span>프로젝트</span><strong>{projectPath?.join(' / ') || '미지정'}</strong></div>
+      <div className="task-properties">
       <label className="document-status"><span>상태</span>
         <span className={'work-status ' + draft.card.status}><span className="status-dot" aria-hidden="true" />
           <select aria-label="상태" value={draft.card.status} onChange={event => {
@@ -60,6 +63,17 @@ export function WorkDocument({
           </select>
         </span>
       </label>
+      <label>시작일<input type="date" required max={draft.card.dueDate} value={draft.card.startDate}
+        onChange={event => {
+          const startDate = event.target.value
+          if (event.target.validity.valid && startDate) setDraft(current => current && { ...current, card: { ...current.card, startDate } })
+        }} /></label>
+      <label>마감일<input type="date" min={draft.card.startDate} value={draft.card.dueDate ?? ''}
+        onChange={event => {
+          const dueDate = event.target.value || undefined
+          if (event.target.validity.valid) setDraft(current => current && { ...current, card: { ...current.card, dueDate } })
+        }} /></label>
+      </div>
       <Suspense fallback={<p role="status">편집기 불러오는 중…</p>}>
         <DocumentBody key={draft.card.id} vault={vault} value={draft.text} relativeRoot={relativeRoot}
           onChange={text => setDraft(current => current ? { ...current, text } : current)} onBusy={setEditorBusy} />

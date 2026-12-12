@@ -1,14 +1,3 @@
-.home-projects { max-width: 680px; }
-.home-projects h2 { margin: 0 0 8px; font-size: 14px; }
-.home-projects ul { list-style: none; margin: 0; padding: 0; border-block: 1px solid var(--line); }
-.home-projects li + li { border-top: 1px solid var(--line); }
-.home-projects button {
-  display: flex; align-items: center; gap: 9px; width: 100%; min-height: 43px;
-  padding: 8px; border: 0; background: transparent; color: inherit; text-align: left;
-}
-.home-projects button:hover:not(:disabled) { background: #f4eff7; }
-.home-projects button > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-.home-projects button > svg { flex: none; color: var(--muted); }
 .project-views { display: flex; gap: 3px; border-bottom: 1px solid var(--line); margin-bottom: 12px; }
 .project-views button {
   display: inline-flex; align-items: center; gap: 6px; min-height: 36px;
