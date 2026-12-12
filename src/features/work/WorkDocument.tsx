@@ -1,0 +1,69 @@
+import { lazy, Suspense, type Dispatch, type SetStateAction } from 'react'
+import { ArrowLeft } from 'lucide-react'
+import { statuses, statusLabels, type Status, type Vault } from '../../storage/types'
+import type { Draft } from './useWorkDraft'
+
+const DocumentBody = lazy(() => import('../editor/DocumentBody').then(module => ({ default: module.DocumentBody })))
+
+type Props = {
+  draft: Draft
+  vault: Vault
+  saving: boolean
+  deleting: boolean
+  editorBusy: boolean
+  closeDraft: () => void
+  projectMode: 'board' | 'list'
+  saveError: string
+  dirty: boolean
+  saved: boolean
+  save: () => Promise<void>
+  removeWork: () => Promise<void>
+  deleteError: string
+  setDraft: Dispatch<SetStateAction<Draft | undefined>>
+  relativeRoot: string
+  setEditorBusy: (busy: boolean) => void
+}
+
+export function WorkDocument({
+  draft, vault, saving, deleting, editorBusy, closeDraft, projectMode, saveError, dirty,
+  saved, save, removeWork, deleteError, setDraft, relativeRoot, setEditorBusy,
+}: Props) {
+  return <section className="work-document" aria-label="업무 상세">
+    <header className="document-toolbar">
+      <button className="button quiet" disabled={saving || deleting || editorBusy} onClick={() => closeDraft()}>
+        <ArrowLeft size={16} /> {projectMode === 'list' ? '업무 목록' : '보드'}
+      </button>
+      <div className="document-save">
+        <span role="status" className={saveError ? 'save-error' : ''}>
+          {deleting ? '삭제 중…' : saving ? '저장 중…' : saveError ? '저장 실패' : dirty ? '저장 대기 중' : saved ? '저장 완료' : draft.card.source ? '저장됨' : '자동 저장'}
+        </span>
+        {saveError && <button className="button small" disabled={saving || deleting || editorBusy} onClick={() => void save()}>다시 저장</button>}
+        {draft.card.source !== null && <button className="button quiet small danger" disabled={saving || deleting || editorBusy}
+          onClick={() => void removeWork()}>문서 삭제</button>}
+      </div>
+    </header>
+    <article className="document-page" inert={deleting}>
+      {saveError && <p className="notice error" role="alert">{saveError}</p>}
+      {deleteError && <p className="notice error" role="alert">{deleteError}</p>}
+      <input id="work-title" className="document-title" aria-label="업무 제목" value={draft.card.title} placeholder="제목 없음"
+        onChange={event => {
+          const title = event.target.value
+          setDraft(current => current && { ...current, card: { ...current.card, title } })
+        }} />
+      <label className="document-status"><span>상태</span>
+        <span className={'work-status ' + draft.card.status}><span className="status-dot" aria-hidden="true" />
+          <select aria-label="상태" value={draft.card.status} onChange={event => {
+            const status = event.target.value as Status
+            setDraft(current => current && { ...current, card: { ...current.card, status } })
+          }}>
+            {statuses.map(status => <option key={status} value={status}>{statusLabels[status]}</option>)}
+          </select>
+        </span>
+      </label>
+      <Suspense fallback={<p role="status">편집기 불러오는 중…</p>}>
+        <DocumentBody key={draft.card.id} vault={vault} value={draft.text} relativeRoot={relativeRoot}
+          onChange={text => setDraft(current => current ? { ...current, text } : current)} onBusy={setEditorBusy} />
+      </Suspense>
+    </article>
+  </section>
+}

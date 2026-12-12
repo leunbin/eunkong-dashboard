@@ -2,7 +2,8 @@ import { useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { AlertCircle, Braces, CheckSquare, File, Heading, Link, List, Quote, Trash2, Type } from 'lucide-react'
 import { makeBlock, type Block, type DocumentBlocks, type Kind } from './markdown'
 import { AttachmentPreview, previewAttachment, type Preview } from './AttachmentPreview'
-import { copyAttachment, listAttachments, type Vault } from './storage'
+import { type Vault } from '../../storage/types'
+import { copyAttachment, listAttachments } from '../../storage/attachments'
 
 const commands = [
   { kind: 'paragraph', label: '문단', terms: 'text paragraph', icon: Type },

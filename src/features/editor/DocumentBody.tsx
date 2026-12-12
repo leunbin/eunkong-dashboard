@@ -7,9 +7,11 @@ import { EditorState, NodeSelection, Selection } from 'prosemirror-state'
 import { liftListItem, sinkListItem, splitListItem } from 'prosemirror-schema-list'
 import { EditorView, type NodeView } from 'prosemirror-view'
 import 'prosemirror-view/style/prosemirror.css'
+import { SlashMenu } from './SlashMenu'
 import { AttachmentPreview, imageObjectUrl, imageType, previewFile, type Preview } from './AttachmentPreview'
 import { readRichDocument, richSchema, workspaceLinkPath, writeRichDocument } from './richMarkdown'
-import { copyAttachment, listWorkspaceFiles, readWorkspaceFile, type Vault, type WorkspaceFile } from './storage'
+import { type Vault } from '../../storage/types'
+import { copyAttachment, listWorkspaceFiles, readWorkspaceFile, type WorkspaceFile } from '../../storage/attachments'
 
 const nodes = richSchema.nodes
 const p = () => nodes.paragraph.create()
@@ -438,12 +440,8 @@ export function DocumentBody(props: Props) {
 
   return <div className="rich-document">
     <div ref={host} />
-    {menu && <div ref={menuElement} className="rich-commands" role="listbox" aria-label="문서 명령"
-      style={{ left: menu.left, top: menu.top, maxHeight: menu.maxHeight }}>
-      {menu.options.map((command, index) => <button type="button" role="option" key={command.name}
-        aria-selected={index === menu.index} onMouseDown={event => event.preventDefault()}
-        onClick={() => void choose(command, menu)}>{command.name}</button>)}
-    </div>}
+    {menu && <SlashMenu element={menuElement} left={menu.left} top={menu.top} maxHeight={menu.maxHeight}
+      options={menu.options} selectedIndex={menu.index} onChoose={command => void choose(command, menu)} />}
     <input hidden type="file" accept="image/png,image/jpeg,image/gif,image/webp,image/avif,image/bmp,.ico" ref={fileInput} onChange={event => {
       const file = event.currentTarget.files?.[0]
       event.currentTarget.value = ''

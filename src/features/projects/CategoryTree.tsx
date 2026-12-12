@@ -1,5 +1,6 @@
 import { ChevronRight, Folder, FolderOpen, Plus } from 'lucide-react'
-import { categoryKey, type Category } from './storage'
+import { type Category } from '../../storage/types'
+import { categoryKey } from '../../storage/categories'
 
 type Props = {
   categories: Category[]

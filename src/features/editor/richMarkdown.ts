@@ -1,7 +1,7 @@
 import { defaultMarkdownParser, defaultMarkdownSerializer, MarkdownSerializer, schema as markdownSchema } from 'prosemirror-markdown'
 import { Schema, type Node, type NodeSpec } from 'prosemirror-model'
 import { readBody } from './markdown'
-import { isWorkspacePath } from './storage'
+import { isWorkspacePath } from '../../storage/attachments'
 
 export function workspaceLinkPath(path: string[]) {
   return path.map(name => encodeURIComponent(name).replace(/[!'()*]/g, char =>
