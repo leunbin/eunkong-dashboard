@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
-import { downloadAttachment, readAttachment, type Vault } from './storage'
+import { type Vault } from '../../storage/types'
+import { downloadAttachment, readAttachment } from '../../storage/attachments'
 
 export type Preview = { file: File; text?: string; image?: string }
 
