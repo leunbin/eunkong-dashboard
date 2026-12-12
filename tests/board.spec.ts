@@ -5,10 +5,17 @@ import { readFile } from 'node:fs/promises'
 const title = '프로젝트: "책상"'
 const filename = '한글 파일 (초안).txt'
 const attachmentTitle = '한글 파일 (초안)'
-const workFilename = '기본 프로젝트-0001-프로젝트_ _책상_.md'
-const defaultWorkPath = 'cards/' + workFilename
-const secondWorkPath = 'cards/기본 프로젝트-0002-승인 대기.md'
-const renamedWorkPath = 'cards/기본 프로젝트-0001-마지막 제목.md'
+const workFilename = '테스트-0001-프로젝트_ _책상_.md'
+const defaultWorkPath = 'cards/테스트/' + workFilename
+const secondWorkPath = 'cards/테스트/테스트-0002-승인 대기.md'
+const renamedWorkPath = 'cards/테스트/테스트-0001-마지막 제목.md'
+
+async function createProject(page: Page) {
+  await page.getByRole('button', { name: '프로젝트 추가', exact: true }).click()
+  await page.getByLabel('폴더 이름').fill('테스트')
+  await page.getByLabel('폴더 이름').press('Enter')
+  await expect(page.getByRole('heading', { name: '테스트', exact: true })).toBeVisible()
+}
 
 async function disk(page: Page) {
   return page.evaluate(async () => {
@@ -51,7 +58,7 @@ test('카드와 첨부를 저장하고 다시 열며, 충돌과 연결 해제를
   const navigation = page.getByRole('navigation', { name: '작업공간' })
   await expect(navigation.getByRole('button', { name: '보드', exact: true })).toHaveCount(0)
   await expect(navigation.getByRole('button', { name: '업무', exact: true })).toHaveCount(0)
-  await page.getByRole('button', { name: '기본 프로젝트', exact: true }).click()
+  await createProject(page)
   await expect(page.locator('.lane h2')).toHaveText(['백로그', '할 일', '진행 중', '막힘', '완료'])
   for (const [state, color] of [
     ['백로그', 'rgb(23, 23, 26)'], ['할 일', 'rgb(119, 115, 126)'], ['진행 중', 'rgb(40, 104, 199)'],
@@ -62,7 +69,7 @@ test('카드와 첨부를 저장하고 다시 열며, 충돌과 연결 해제를
   await page.getByRole('button', { name: '새 업무' }).click()
   const detail = page.getByRole('region', { name: '업무 상세' })
   await expect(detail).toBeVisible()
-  expect(decodeURI(new URL(page.url()).hash)).toBe('#/업무/new')
+  expect(decodeURI(new URL(page.url()).hash)).toBe('#/업무/new/테스트')
   await expect(page.getByRole('dialog', { name: '카드 상세' })).toHaveCount(0)
   await page.getByLabel('업무 제목').fill(title)
   await expect(detail.getByRole('status').filter({ hasText: '저장 완료' })).toBeVisible()
@@ -71,7 +78,7 @@ test('카드와 첨부를 저장하고 다시 열며, 충돌과 연결 해제를
   const imported = '**강조 문장**\n\n| 항목 | 값 |\n| --- | --- |\n| 예시 | 1 |\n\n![remote](https://example.org/img.png)'
   await page.evaluate(async ({ text, name }) => {
     const root = await navigator.storage.getDirectory()
-    const work = await root.getDirectoryHandle('cards')
+    const work = await (await root.getDirectoryHandle('cards')).getDirectoryHandle('테스트')
     const file = await work.getFileHandle(name)
     const original = await (await file.getFile()).text()
     const writer = await file.createWritable()
@@ -170,7 +177,7 @@ test('카드와 첨부를 저장하고 다시 열며, 충돌과 연결 해제를
   await expect(detail.getByRole('status').filter({ hasText: '저장 완료' })).toBeVisible()
   const files = await disk(page)
   const path = defaultWorkPath
-  expect(decodeURI(new URL(page.url()).hash)).toBe('#/업무/0001')
+  expect(decodeURI(new URL(page.url()).hash)).toBe('#/업무/0001/테스트')
   expect(files['attachments/' + filename]).toBe('첫 번째 첨부')
   expect(files['attachments/한글 파일 (초안) (2).txt']).toBe('두 번째 첨부')
   const [, yaml, body] = files[path].split(/^---\n/m)
@@ -182,10 +189,10 @@ test('카드와 첨부를 저장하고 다시 열며, 충돌과 연결 해제를
   expect(body).toContain('- [x] 확인 완료')
   expect(body).toContain('> 인용문')
   expect(body).toContain("```javascript\nconst path = '/foo/bar'\nconsole.log(path)\n```")
-  expect(body).toContain('[한글 파일 (초안)](../attachments/%ED%95%9C%EA%B8%80%20%ED%8C%8C%EC%9D%BC%20%28%EC%B4%88%EC%95%88%29.txt)')
-  expect(body).toContain('![프로젝트 그림.png](../attachments/' + encodeURIComponent(imageName) + ')')
-  expect(body).toContain('[기획 메모](../' + encodeURIComponent('참고') + '/' + encodeURIComponent('기획 메모.txt') + ')')
-  expect(body).toContain('[설계 회의 기록](../' + encodeURIComponent('참고') + '/0042.md)')
+  expect(body).toContain('[한글 파일 (초안)](../../attachments/%ED%95%9C%EA%B8%80%20%ED%8C%8C%EC%9D%BC%20%28%EC%B4%88%EC%95%88%29.txt)')
+  expect(body).toContain('![프로젝트 그림.png](../../attachments/' + encodeURIComponent(imageName) + ')')
+  expect(body).toContain('[기획 메모](../../' + encodeURIComponent('참고') + '/' + encodeURIComponent('기획 메모.txt') + ')')
+  expect(body).toContain('[설계 회의 기록](../../' + encodeURIComponent('참고') + '/0042.md)')
 
   await detail.getByRole('button', { name: '업무 목록', exact: true }).click()
   await page.getByRole('button', { name: '보드 보기', exact: true }).click()
@@ -195,9 +202,9 @@ test('카드와 첨부를 저장하고 다시 열며, 충돌과 연결 해제를
   expect((await disk(page))[secondWorkPath]).toContain('status: blocked')
   await detail.getByRole('button', { name: '보드', exact: true }).click()
   await page.getByRole('button', { name: '목록 보기', exact: true }).click()
-  await expect(page.getByRole('heading', { name: '기본 프로젝트', exact: true })).toBeVisible()
+  await expect(page.getByRole('heading', { name: '테스트', exact: true })).toBeVisible()
   const workList = page.getByRole('table', { name: '업무 목록' })
-  await expect(workList.getByRole('columnheader')).toHaveText(['번호', '제목', '상태', '수정일'])
+  await expect(workList.getByRole('columnheader')).toHaveText(['번호', '제목', '상태', '시작일', '마감일', '수정일'])
   await expect(workList.getByRole('row').filter({ hasText: title })).toContainText('#0001')
   await expect(workList.getByRole('row').filter({ hasText: '승인 대기' })).toContainText('막힘')
   await page.getByRole('button', { name: '보드 보기', exact: true }).click()
@@ -226,7 +233,7 @@ test('카드와 첨부를 저장하고 다시 열며, 충돌과 연결 해제를
   await expect.poll(async () => (await disk(page))[path]).toContain('status: doing')
 
   await page.reload()
-  await page.getByRole('button', { name: '기본 프로젝트', exact: true }).click()
+  await page.locator('.sidebar').getByRole('button', { name: '테스트', exact: true }).click()
   await page.getByRole('button', { name: '목록 보기', exact: true }).click()
   const movedRow = workList.getByRole('row').filter({ hasText: title })
   await expect(movedRow).toContainText('진행 중')
@@ -272,7 +279,7 @@ test('카드와 첨부를 저장하고 다시 열며, 충돌과 연결 해제를
 
   await page.evaluate(async name => {
     const root = await navigator.storage.getDirectory()
-    const work = await root.getDirectoryHandle('cards')
+    const work = await (await root.getDirectoryHandle('cards')).getDirectoryHandle('테스트')
     const file = await work.getFileHandle(name)
     const contents = await (await file.getFile()).text()
     const writer = await file.createWritable()
@@ -323,7 +330,7 @@ test('폴더 선택 취소와 만료된 권한을 처리한다', async ({ page }
   await connect.click()
   await expect(page.getByText('폴더 선택이 취소되었습니다.')).toBeVisible()
   await connect.click()
-  const defaultProject = page.getByRole('button', { name: '기본 프로젝트' })
+  const defaultProject = page.getByRole('button', { name: '새 프로젝트', exact: true })
   await expect(defaultProject).toBeEnabled()
   await page.reload()
   const reconnect = page.getByRole('button', { name: '다시 연결' })
@@ -425,7 +432,7 @@ test('카테고리와 하위 폴더에서 독립적인 보드와 공용 첨부�
   await expect(page.getByRole('heading', { name: '설계', exact: true })).toBeVisible()
   await expect(page.getByRole('table', { name: '업무 목록' }).getByRole('button', { name: '구조 검토' })).toBeVisible()
   await page.getByRole('button', { name: '홈', exact: true }).click()
-  await page.getByRole('button', { name: '기본 프로젝트', exact: true }).click()
+  await page.locator('.sidebar').getByRole('button', { name: '개인 프로젝트', exact: true }).click()
   await expect(page.getByRole('button', { name: /구조 검토/ })).toHaveCount(0)
 
   await page.reload()
@@ -480,7 +487,7 @@ test('자동 저장이 진행되는 동안 새로 입력한 내용도 저장한�
   })
   await page.goto('/')
   await page.getByRole('button', { name: '저장 폴더 연결' }).click()
-  await page.getByRole('button', { name: '기본 프로젝트', exact: true }).click()
+  await createProject(page)
   await page.getByRole('button', { name: '새 업무' }).click()
   await page.evaluate(() => sessionStorage.setItem('hold-next-save', 'yes'))
   const title = page.getByLabel('업무 제목')
@@ -514,7 +521,7 @@ test('자동 저장이 진행되는 동안 새로 입력한 내용도 저장한�
     await page.keyboard.press('Backspace')
     await expect(editor.locator(tag)).toHaveCount(0)
     await page.keyboard.insertText('일반 문단')
-    await expect(editor.locator('p').filter({ hasText: '일반 문단' })).toBeVisible()
+    await expect(editor.locator('p').filter({ hasText: '일반 문단' })).toHaveCount(tag === 'h3' ? 1 : 2)
   }
   await expect(page.getByText('저장 완료', { exact: true })).toBeVisible()
   expect((await disk(page))[renamedWorkPath]).not.toMatch(/^#{2,3}\s*$/m)

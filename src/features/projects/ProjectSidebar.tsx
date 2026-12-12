@@ -23,13 +23,14 @@ type Props = {
   openProject: (category?: Category) => Promise<void>
   folder: FileSystemDirectoryHandle | undefined
   connected: boolean
+  syncStatus: string
   connectionStatus: string
 }
 
 export function ProjectSidebar({
   sidebarOpen, setSidebarOpen, view, working, navigate, canCreateProject, startCategory,
   categoryForm, setCategoryForm, addCategory, categories, category, expanded, toggleCategory,
-  openProject, folder, connected, connectionStatus,
+  openProject, folder, connected, connectionStatus, syncStatus,
 }: Props) {
   return <aside className={'sidebar' + (sidebarOpen ? ' sidebar-open' : '')} id="sidebar">
     <div className="brand"><span className="brand-icon"><LayoutPanelLeft size={17} /></span> ProjectDesk
@@ -64,6 +65,7 @@ export function ProjectSidebar({
         onSelect={item => void openProject(item)} onAdd={startCategory} />
     </nav>
     <div className="sidebar-footer">
+      {syncStatus && <div className="sidebar-folder" role="status">{syncStatus}</div>}
       <div className="sidebar-folder" title={folder?.name}><span className={connected ? 'online' : ''} />{(connected && folder?.name) || connectionStatus}</div>
       <button className={view === 'settings' ? 'nav active' : 'nav'} aria-current={view === 'settings' ? 'page' : undefined} disabled={working} onClick={() => navigate('settings')}>
         <Settings size={18} /> 설정

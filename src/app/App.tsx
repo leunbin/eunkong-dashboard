@@ -1,3 +1,4 @@
+import { useSync } from '../features/settings/useSync'
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { localDay } from '../storage/dates'
 import { filterTasks, WorkFilters, type Filters } from '../features/work/WorkFilters'
@@ -28,7 +29,7 @@ function messageFor(error: unknown, fallback: string) {
 }
 
 export function App() {
-  const [view, setView] = useState<'home' | 'project' | 'settings'>('home')
+  const [view, setView] = useState<'home' | 'project' | 'settings'>(() => new URLSearchParams(location.search).has('login') ? 'settings' : 'home')
   const [folder, setFolder] = useState<FileSystemDirectoryHandle>()
   const [vault, setVault] = useState<Vault>()
   const [rootVault, setRootVault] = useState<Vault>()
@@ -45,6 +46,9 @@ export function App() {
   const visibleCards = filterTasks(cards, filters)
   const [unreadable, setUnreadable] = useState(0)
   const [working, setWorking] = useState(true)
+  const sync = useSync(rootVault?.root, async handle => {
+    applyFolder(handle, await load(handle))
+  }, setWorking)
   const [notice, setNotice] = useState<{ text: string; error?: boolean }>()
   const [toast, setToast] = useState<{ text: string }>()
   const [draft, setDraft] = useState<Draft>()
@@ -115,7 +119,7 @@ export function App() {
   }
 
   useEffect(() => {
-    if (!supported) {
+    if (!navigator.storage?.getDirectory && !supported) {
       setWorking(false)
       return
     }
@@ -217,6 +221,7 @@ export function App() {
     setWorking(true)
     try {
       const directory = await createCategory(parent?.directory ?? rootVault.cards, name)
+      sync.changed()
       const path = [...(parent?.path ?? []), directory.name]
       const tree = await readCategories(rootVault.cards)
       setCategories(tree)
@@ -260,6 +265,7 @@ export function App() {
     try {
       const path = await renameCategory(rootVault, category, projectEdit.name)
       renamed = true
+      sync.changed()
       const tree = await readCategories(rootVault.cards)
       const selected = findProject(tree, path)
       if (!selected) throw new Error('이름을 바꾼 프로젝트를 다시 불러올 수 없습니다.')
@@ -298,6 +304,7 @@ export function App() {
     setCardMenu(undefined)
     try {
       await deleteCategory(rootVault, category)
+      sync.changed()
       const prefix = categoryKey(category.path)
       setExpanded(current => new Set([...current].filter(key => key !== prefix && !key.startsWith(prefix + '/'))))
       setCategory(undefined)
@@ -316,12 +323,13 @@ export function App() {
     }
   }
 
-  async function connect(reuse: boolean) {
-    if (!supported || working) return
+  async function connect(reuse: boolean, browser = false) {
+    if ((!browser && !supported) || working || sync.activity) return
     setWorking(true)
     setNotice(undefined)
     try {
-      const handle = reuse && folder ? folder : await window.showDirectoryPicker(permission)
+      const handle = browser ? await (await navigator.storage.getDirectory()).getDirectoryHandle('ProjectDesk', { create: true })
+        : reuse && folder ? folder : await window.showDirectoryPicker(permission)
       if (reuse && folder && await handle.requestPermission(permission) !== 'granted') {
         setVault(undefined)
         setRootVault(undefined)
@@ -392,6 +400,7 @@ export function App() {
   }
 
   function commit(card: Card) {
+    sync.changed()
     setCards(current => [card, ...current.filter(item => item.id !== card.id)]
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt)))
   }
@@ -433,6 +442,7 @@ export function App() {
     setDeleteError('')
     try {
       await deleteCard(vault, draft.card)
+      sync.changed()
       setCards(current => current.filter(card => card.id !== draft.card.id))
       history.replaceState(null, '', location.pathname + location.search)
       setDraft(undefined)
@@ -470,8 +480,9 @@ export function App() {
     <div className="folder-icon"><FolderOpen size={24} /></div>
     <div><h2>저장 폴더</h2>
       <p>Mac의 <strong>문서(Documents)</strong>에 <strong>ProjectDesk</strong> 폴더를 만들고 선택하세요.</p>
-      {!supported && <p role="alert">폴더 연결을 지원하는 데스크톱 Chrome에서 열어 주세요.</p>}
+      {!supported && <p role="alert">설정에서 브라우저 저장소를 사용하거나 데스크톱 Chrome에서 폴더를 연결하세요.</p>}
     </div>
+    <button className="button" disabled={working} onClick={() => navigate('settings')}>GitHub 연결</button>
     <button className="button primary" disabled={!supported || working} onClick={() => void connect(Boolean(folder))}>
       {folder ? '다시 연결' : '저장 폴더 연결'}
     </button>
@@ -486,7 +497,7 @@ export function App() {
           navigate={navigate} canCreateProject={!!rootVault} startCategory={startCategory} categoryForm={categoryForm}
           setCategoryForm={setCategoryForm} addCategory={addCategory} categories={categories} category={category}
           expanded={expanded} toggleCategory={toggleCategory} openProject={openProject} folder={folder}
-          connected={!!vault} connectionStatus={connectionStatus} />
+          connected={!!vault} syncStatus={sync.status} connectionStatus={connectionStatus} />
 
     <main>
       <header className="topbar">
@@ -516,7 +527,7 @@ export function App() {
           board={<WorkBoard cards={visibleCards} drop={drop} dragging={dragging} hasDraft={!!draft}
             working={working} setDrop={setDrop} setDragging={setDragging} move={move}
             vault={vault} create={create} cardMenu={cardMenu} setCardMenu={setCardMenu} begin={begin} />}
-        /> : <SettingsPanel folder={folder} connectionStatus={connectionStatus} supported={supported} working={working}
+        /> : <SettingsPanel sync={sync} root={rootVault?.root} folder={folder} connectionStatus={connectionStatus} supported={supported} working={working || !!sync.activity}
           connect={connect} disconnect={disconnect} notice={notice} />}
       </div>
     </main>

@@ -1,0 +1,86 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import auth from '../api/auth.js'
+import storage from '../api/storage.js'
+
+const key = 'x'.repeat(40)
+process.env.PROJECTDESK_ACCESS_KEY = key
+process.env.GITHUB_TOKEN = 'test-only'
+process.env.GITHUB_CLIENT_ID = 'test'
+process.env.GITHUB_CLIENT_SECRET = 'test'
+const headers = { 'x-projectdesk': '1' }
+async function call(handler, query, body, extra = {}) {
+  const res = {
+    code: 200, headers: {},
+    setHeader(name, value) { this.headers[name] = value },
+    status(code) { this.code = code; return this },
+    json(data) { this.data = data },
+    end() {},
+    redirect(code, url) { this.code = code; this.location = url }
+  }
+  await handler({ method: body ? 'POST' : 'GET', query, body, headers: { ...headers, ...extra } }, res)
+  return res
+}
+
+async function ownerSession(t) {
+  const start = await call(auth, { action: 'github' })
+  const cookie = start.headers['Set-Cookie'].split(';')[0]
+  const state = new URL(start.location).searchParams.get('state')
+  const mock = t.mock.method(globalThis, 'fetch', async url => Response.json(url.endsWith('/user')
+    ? { login: 'leunbin', id: 155026969 } : { access_token: 'test' }))
+  const login = await call(auth, { code: 'example', state }, null, { cookie })
+  mock.mock.restore()
+  assert.match(login.headers['Set-Cookie'][1], /HttpOnly; Secure/)
+  return login.headers['Set-Cookie'][1].split(';')[0]
+}
+
+test('OAuth 전용 로그인 및 저장소 접근 제한', async t => {
+  const cookie = await ownerSession(t)
+  t.mock.method(globalThis, 'fetch', async () => Response.json({ private: false }))
+  assert.equal((await call(storage, { op: 'index' })).code, 401)
+  const bearer = { authorization: 'Bearer ' + key }
+  assert.equal((await call(auth, { action: 'login' }, {}, bearer)).code, 400)
+  assert.equal((await call(storage, { op: 'index' }, null, bearer)).code, 401)
+  assert.equal((await call(auth, { action: 'status' }, null, { cookie })).data.connected, true)
+  assert.equal((await call(storage, { op: 'index' }, null, { cookie, 'x-projectdesk': '' })).code, 401)
+  assert.equal((await call(storage, { op: 'index' }, null, { cookie })).code, 403)
+})
+
+test('빈 저장소 초기화, 변경된 HEAD 차단 및 강제 갱신 없는 커밋', async t => {
+  const cookie = await ownerSession(t)
+  const parent = '1'.repeat(40)
+  const sha = '2'.repeat(40)
+  const requests = []
+  t.mock.method(globalThis, 'fetch', async (url, options) => {
+    const path = url.split('dashboard-docs')[1]
+    requests.push([path, options.method, options.body && JSON.parse(options.body)])
+    if (!path) return Response.json({ private: true, size: 0, default_branch: 'main' })
+    if (path === '/contents/cards/.gitkeep') return Response.json({ commit: { sha: parent } })
+    if (path === '/git/ref/heads/main') return Response.json({ object: { sha: parent } })
+    if (path === '/git/commits/' + parent) return Response.json({ tree: { sha } })
+    return Response.json({ sha })
+  })
+  const request = (op, body) => call(storage, { op }, body, { cookie })
+  assert.equal((await request('initialize', {})).data.head, parent)
+  const changes = [{ path: 'cards/설계/문서.md', sha }]
+  assert.equal((await request('commit', { head: parent, changes: [{ path: 'cards/../secret', sha }] })).code, 400)
+  assert.equal((await request('commit', { head: sha, changes })).code, 409)
+  assert.equal(requests.some(r => r[1] === 'PATCH'), false)
+  assert.equal((await request('commit', { head: parent, changes })).code, 200)
+  assert.deepEqual(requests.at(-1), ['/git/refs/heads/main', 'PATCH', { sha, force: false }])
+})
+
+test('GitHub OAuth 상태 검증과 소유자 제한', async t => {
+  process.env.GITHUB_CLIENT_ID = 'test'
+  process.env.GITHUB_CLIENT_SECRET = 'test'
+  const start = await call(auth, { action: 'github' })
+  const cookie = start.headers['Set-Cookie'].split(';')[0]
+  const state = new URL(start.location).searchParams.get('state')
+  let id = 42
+  t.mock.method(globalThis, 'fetch', async url => Response.json(url.endsWith('/user') ? { login: 'leunbin', id } : { access_token: 'test' }))
+  const finish = state => call(auth, { state, code: 'example' }, null, { cookie })
+  assert.equal((await finish('invalid')).location, '/?login=failed')
+  assert.equal((await finish(state)).location, '/?login=failed')
+  id = 155026969
+  assert.equal((await finish(state)).location, '/?login=success')
+})
