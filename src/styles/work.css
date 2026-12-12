@@ -1,9 +1,7 @@
-.connect-panel { display: flex; align-items: center; gap: 12px; margin-bottom: 19px; border: 1px solid var(--line); border-radius: 6px; background: #f2ecfa; padding: 13px; }
 .folder-icon { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 5px; background: #e7dcf4; color: #5e487d; flex: none; }
 .folder-icon svg { width: 20px; height: 20px; }
-.connect-panel h2, .settings-panel h2 { font-size: 15px; }
-.connect-panel p, .settings-panel p { color: var(--muted); font-size: 13px; margin-top: 4px; line-height: 1.5; }
-.connect-panel .button { margin-left: auto; }
+.settings-panel h2 { font-size: 15px; }
+.settings-panel p { color: var(--muted); font-size: 13px; margin-top: 4px; line-height: 1.5; }
 .board {
   display: grid; grid-template-columns: repeat(5, minmax(157px, 1fr)); gap: 10px;
   overflow-x: auto; padding: 2px 2px 11px; scrollbar-color: #cbb8e3 transparent;

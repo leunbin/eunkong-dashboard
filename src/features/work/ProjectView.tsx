@@ -1,5 +1,5 @@
-import type { ReactNode } from 'react'
-import { ChartNoAxesColumnDecreasing, List, Plus } from 'lucide-react'
+import { useRef, useState, type ReactNode } from 'react'
+import { ChartNoAxesColumnDecreasing, List, Plus, Settings, Trash2, X } from 'lucide-react'
 import type { Card, Category, Vault } from '../../storage/types'
 import { WorkList } from './WorkList'
 
@@ -23,6 +23,7 @@ type Props = {
   unreadable: number
   cards: Card[]
   begin: (card: Card) => void
+  issueConnection: ReactNode
   filters: ReactNode
   board: ReactNode
 }
@@ -30,8 +31,10 @@ type Props = {
 export function ProjectView({
   category, projectEdit, working, setProjectEdit, saveProjectName, isProjectMutating,
   editProjectName, projectName, vault, create, removeProject, projectMode,
-  onModeChange, notice, unreadable, cards, begin, board, filters,
+  onModeChange, notice, unreadable, cards, begin, board, filters, issueConnection,
 }: Props) {
+  const settings = useRef<HTMLDialogElement>(null)
+  const [settingsOpen, setSettingsOpen] = useState(false)
   return <>
     <div className="page-heading">
       <div className="project-heading">
@@ -55,11 +58,30 @@ export function ProjectView({
       </div>
       <div className="project-actions">
         <button className="button primary" disabled={!vault || working || !!projectEdit} onClick={() => create()}><Plus size={17} /> 새 업무</button>
-        {category && <button className="button danger" disabled={working || !!projectEdit} onClick={() => void removeProject()}>
-          프로젝트 삭제
+        {category && <button type="button" className="button" aria-haspopup="dialog"
+          disabled={working || !!projectEdit} onClick={() => {
+            setSettingsOpen(true)
+            settings.current?.showModal()
+          }}>
+          <Settings size={16}/> 프로젝트 설정
         </button>}
       </div>
     </div>
+    {category && <dialog className="project-settings" ref={settings} aria-labelledby="project-settings-title"
+      onClose={() => setSettingsOpen(false)}>
+      <header>
+        <div><h2 id="project-settings-title">프로젝트 설정</h2><p>{category.path.join(' / ')}</p></div>
+        <button type="button" className="icon-button" aria-label="프로젝트 설정 닫기"
+          onClick={() => settings.current?.close()}><X size={18}/></button>
+      </header>
+      {settingsOpen && issueConnection}
+      <section className="project-removal">
+        <div><h3>프로젝트 삭제</h3><p>하위 프로젝트와 모든 문서가 함께 삭제됩니다. GitHub 저장소와 이슈는 유지됩니다.</p></div>
+        <button type="button" className="button danger" disabled={working || !!projectEdit}
+          onClick={() => void removeProject()}><Trash2 size={15}/> 프로젝트 삭제</button>
+      </section>
+      {notice?.error && <p className="notice error" role="alert">{notice.text}</p>}
+    </dialog>}
     <div className="project-views" role="group" aria-label="프로젝트 보기">
       <button type="button" aria-pressed={projectMode === 'board'} onClick={() => onModeChange('board')}>
         <ChartNoAxesColumnDecreasing className="board-icon" size={16} /> 보드 보기

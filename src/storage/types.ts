@@ -11,6 +11,7 @@ export type Card = {
   updatedAt: string
   body: string
   source: string | null
+  issueUrl?: string
   workNumber?: string
   workFilename?: string
   legacyWork?: boolean

@@ -84,3 +84,36 @@ test('GitHub OAuth 상태 검증과 소유자 제한', async t => {
   id = 155026969
   assert.equal((await finish(state)).location, '/?login=success')
 })
+
+test('이슈 목록에서 PR 제외 및 업무 식별자를 통한 재시도 중복 방지', async t => {
+  const { default: issues } = await import('../api/issues.js')
+  const cookie = await ownerSession(t)
+  const query = { repo: 'leunbin/daily-coding-test', after: '10' }
+  let writes = 0
+  const items = [
+    { number: 12, title: 'PR', pull_request: {} },
+    { number: 11, title: '새 문제', state: 'open' },
+    { number: 10, title: '이미 처리한 문제' }
+  ]
+  t.mock.method(globalThis, 'fetch', async (url, options) => {
+    if (options.method === 'POST') {
+      writes++
+      const item = { ...JSON.parse(options.body), number: 13 }
+      items.unshift(item)
+      return Response.json(item)
+    }
+    if (url.includes('/issues?')) return Response.json(items)
+    return Response.json({ owner: { id: 155026969 }, has_issues: true })
+  })
+  assert.equal((await call(issues, query)).code, 401)
+  assert.equal((await call(issues, { repo: '../unsafe' }, null, { cookie })).code, 400)
+  const result = await call(issues, query, null, { cookie })
+  assert.deepEqual(result.data.items.map(i => i.title), ['새 문제'])
+  const card = { id: 'example', title: '문제 풀이', since: new Date().toISOString() }
+  for (let i = 0; i < 2; i++) {
+    const response = await call(issues, query, card, { cookie })
+    assert.equal(response.data.number, 13)
+    assert.equal(response.data.title, card.title)
+  }
+  assert.equal(writes, 1)
+})

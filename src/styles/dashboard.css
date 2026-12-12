@@ -1,6 +1,17 @@
 .dashboard { max-width: 1180px; margin: auto; container-type: inline-size; }
 .dashboard .page-heading p { font-size: 13px; color: var(--accent); margin-bottom: 7px; font-weight: 600; }
 .dashboard .button { border-radius: 8px; }
+.home-connect { margin: 0 0 20px; }
+.home-connect p {
+  font-size: 14px; line-height: 1.55; color: var(--muted); word-break: keep-all; overflow-wrap: anywhere;
+}
+.home-connect-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.home-connect-actions .button {
+  min-height: 38px; padding: 8px 14px; gap: 7px; font-weight: 550; border-radius: 7px;
+}
+@container (max-width: 420px) {
+  .home-connect-actions .button { flex: 1 1 auto; min-height: 42px; padding-inline: 10px; }
+}
 .dash-tools, .dash-grid header, .dash-row, .dash-search, .dash-stats span {
   display: flex; align-items: center; gap: 10px;
 }
