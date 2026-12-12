@@ -1,0 +1,49 @@
+{
+  "name": "projectdesk",
+  "version": "1.0.0",
+  "description": "",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "check": "tsc --noEmit",
+    "preview": "vite preview",
+    "test": "playwright test"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/leunbin/eunkong-dashboard.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "bugs": {
+    "url": "https://github.com/leunbin/eunkong-dashboard/issues"
+  },
+  "homepage": "https://github.com/leunbin/eunkong-dashboard#readme",
+  "private": true,
+  "dependencies": {
+    "lucide-react": "^1.90.0",
+    "markdown-it": "^15.0.3",
+    "prosemirror-commands": "^1.7.2",
+    "prosemirror-history": "^1.5.3",
+    "prosemirror-keymap": "^1.2.3",
+    "prosemirror-markdown": "^1.14.1",
+    "prosemirror-model": "^1.25.13",
+    "prosemirror-schema-list": "^1.6.1",
+    "prosemirror-state": "^1.4.4",
+    "prosemirror-view": "^1.44.3",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "yaml": "^2.9.1"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.0",
+    "@types/markdown-it": "^14.2.0",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@types/wicg-file-system-access": "^2023.10.7",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.2"
+  }
+}
