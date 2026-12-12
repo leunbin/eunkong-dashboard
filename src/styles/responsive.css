@@ -1,6 +1,6 @@
 @media (max-width: 900px) {
   :root { --sidebar-width: 194px; }
-  .workspace:not(.document-workspace), .topbar { padding-inline: 17px; }
+  .workspace, .document-toolbar, .topbar { padding-inline: 17px; }
 }
 @media (max-width: 650px) {
   .shell { display: block; }
@@ -10,10 +10,8 @@
   .topbar { position: sticky; top: 0; z-index: 3; background: var(--canvas); }
   .topbar .mobile-menu { display: inline-flex; margin-left: -4px; }
   .mobile-scrim { display: block; position: fixed; inset: 0; z-index: 6; background: #2f1c494d; border: 0; }
-  .topbar, .workspace:not(.document-workspace) { padding-inline: 13px; }
-  .workspace:not(.document-workspace) { padding-block: 20px; }
-  .document-toolbar { padding-inline: 13px; }
-  .document-page { padding-inline: 16px; }
+  .topbar, .workspace, .document-toolbar { padding-inline: 13px; }
+  .workspace { padding-block: 20px; }
   .board { grid-template-columns: repeat(5, minmax(220px, 78%)); scroll-snap-type: x proximity; }
   .lane { scroll-snap-align: start; min-height: max(270px, 56dvh); }
   .work-list table { font-size: 12px; }

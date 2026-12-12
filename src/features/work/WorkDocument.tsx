@@ -51,7 +51,7 @@ export function WorkDocument({
           onClick={() => void removeWork()}>문서 삭제</button>}
       </div>
     </header>
-    <article className="document-page" inert={deleting}>
+    <article className="workspace document-page" inert={deleting}>
       {saveError && <p className="notice error" role="alert">{saveError}</p>}
       {deleteError && <p className="notice error" role="alert">{deleteError}</p>}
       <input id="work-title" className="document-title" aria-label="업무 제목" value={draft.card.title} placeholder="제목 없음"

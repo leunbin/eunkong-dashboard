@@ -542,7 +542,7 @@ export function App() {
           {draft && <><ChevronRight size={13} /><span>{draft.card.workNumber ? '#' + draft.card.workNumber : draft.card.source === null ? '새 업무' : '업무 상세'}</span></>}
         </>}
       </header>
-      <div className={draft ? 'workspace document-workspace' : 'workspace'}>
+      <div className={draft ? undefined : 'workspace'}>
         {draft && vault ? <WorkDocument key={draft.card.id} connected={issues.connected} binding={issues.link}
           issueProgress={issues.link?.pending.some(item => item.id === draft.card.id)
             ? issues.error || (issues.connected ? 'GitHub 이슈 생성 대기 중' : 'GitHub 로그인 필요') : undefined}

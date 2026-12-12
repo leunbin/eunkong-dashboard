@@ -1,4 +1,4 @@
-.dashboard { max-width: 1180px; margin: auto; container-type: inline-size; }
+.dashboard { container-type: inline-size; }
 .dashboard .page-heading p { font-size: 13px; color: var(--accent); margin-bottom: 7px; font-weight: 600; }
 .dashboard .button { border-radius: 8px; }
 .home-connect { margin: 0 0 20px; }

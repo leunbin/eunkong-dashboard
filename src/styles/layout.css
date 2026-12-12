@@ -40,7 +40,8 @@
 .breadcrumb svg { flex: none; }
 .breadcrumb span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .topbar .mobile-menu, .brand .mobile-close, .mobile-scrim { display: none; }
-.workspace { padding: 32px 28px; max-width: 1450px; margin: 0 auto; }
+.workspace, .document-toolbar { max-width: 1450px; margin-inline: auto; padding-inline: 28px; }
+.workspace { padding-block: 32px; }
 .page-heading { display: flex; justify-content: space-between; gap: 12px; align-items: center; margin-bottom: 23px; }
 .page-heading h1 { font-size: clamp(24px, 4vw, 32px); line-height: 1.2; letter-spacing: -.045em; overflow-wrap: anywhere; }
 .button, .icon-button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; border-radius: 5px; color: #33264a; background: white; border: 1px solid #ded4eb; }
