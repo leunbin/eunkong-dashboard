@@ -11,7 +11,7 @@ const summary = item => ({
 export default async function issues(req, res) {
   res.setHeader('Cache-Control', 'no-store')
   if (!authorized(req)) return res.status(401).json({ error: '설정에서 GitHub에 다시 로그인하세요.' })
-  const { repo, after, pr } = req.query
+  const { repo, after, pr, list } = req.query
   const token = process.env.GITHUB_ISSUES_TOKEN || process.env.GITHUB_TOKEN
   if (!token) return res.status(503).json({ error: '서버에 이슈용 토큰을 설정하세요.' })
   if (typeof repo !== 'string' || !repository.test(repo) || ['.', '..'].includes(repo.split('/')[1]))
@@ -19,6 +19,8 @@ export default async function issues(req, res) {
   const write = req.method === 'POST'
   if (pr !== undefined && (write || typeof pr !== 'string' || !/^[1-9]\d*$/.test(pr)))
     return res.status(400).json({ error: 'PR 번호를 확인하세요.' })
+  if (list !== undefined && (write || !['issues', 'pulls'].includes(list)))
+    return res.status(400).json({ error: '목록 유형을 확인하세요.' })
   const { id, title, since } = req.body || {}
   if (!write && req.method !== 'GET') return res.status(405).end()
   if (write && (typeof id !== 'string' || !/^[a-zA-Z0-9_-]{1,128}$/.test(id) ||
@@ -41,6 +43,18 @@ export default async function issues(req, res) {
     if (info.owner?.id !== 155026969 && !info.permissions?.push)
       return res.status(403).json({ error: '본인 소유 또는 쓰기 권한이 있는 저장소만 연결할 수 있습니다.' })
     if (pr) return res.json({ entries: await pullReviews(github, pr) })
+    if (list) {
+      const items = []
+      for (let page = 1; page <= 20; page++) {
+        const batch = await github('/' + list + '?state=all&sort=updated&direction=desc&per_page=100&page=' + page)
+        for (const item of batch) {
+          if (list === 'issues' && item.pull_request) continue
+          items.push({ number: item.number, title: item.title, closed: item.state === 'closed' })
+        }
+        if (batch.length < 100) return res.json({ items })
+      }
+      return res.json({ items, truncated: true })
+    }
     if (!info.has_issues) return res.status(422).json({ error: '저장소에서 Issues 기능을 켜 주세요.' })
     const items = []
     let latest = Number(after || 0)
@@ -65,6 +79,7 @@ export default async function issues(req, res) {
   } catch (e) {
     if (pr && e.status === 413) return res.status(413).json({ error: '리뷰가 너무 많습니다. GitHub에서 확인하세요.' })
     const status = [403, 404, 422, 429].includes(e.status) ? e.status : 502
+    if (list) return res.status(status).json({ error: '목록을 불러오지 못했어요. 저장소의 Issues 또는 Pull requests 읽기 권한을 확인하세요.' })
     if (pr) return res.status(status).json({ error: [403, 404].includes(status)
       ? 'PR 주소와 서버 토큰의 Pull requests 읽기 권한을 확인하세요.'
       : '리뷰를 가져오지 못했어요. 잠시 후 다시 시도하세요.' })

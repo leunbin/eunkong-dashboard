@@ -49,3 +49,16 @@
   border-radius: 5px; margin-top: 9px; padding: 4px 7px; font-size: 12px;
 }
 .review-thread p { white-space: pre-wrap; line-height: 1.7; margin-top: 8px; }
+
+.link-action, .link-results button {
+  display: inline-flex; align-items: center; gap: 5px; border-radius: 7px;
+  padding: 6px 8px; border: 0; background: transparent; color: var(--muted); font: inherit; cursor: pointer;
+}
+.link-action:hover, .link-results button:hover { background: #8760bb12; color: var(--accent); }
+.link-dialog { overflow-wrap: anywhere; }
+.link-results { margin-top: 10px; max-height: min(36vh, 310px); overflow-y: auto; }
+.link-results button { width: 100%; padding: 10px; text-align: left; gap: 10px; color: inherit; }
+.link-results small { color: var(--muted); flex: none; }
+.link-results span { flex: 1; min-width: 0; }
+.link-dialog footer { border-top: 1px solid var(--line); padding-top: 12px; }
+.link-dialog footer .danger { margin-right: auto; }

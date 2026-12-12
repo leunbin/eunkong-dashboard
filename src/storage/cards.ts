@@ -174,6 +174,7 @@ async function writeCardContents(vault: Vault, card: Card): Promise<Card> {
     if (card.githubReviews) yaml.set('githubReviews', card.githubReviews)
     if (card.reviewNotes !== undefined) yaml.set('reviewNotes', card.reviewNotes)
     if (card.issueUrl) yaml.set('issueUrl', card.issueUrl)
+    else yaml.delete('issueUrl')
     yaml.set('startDate', card.startDate)
     if (card.dueDate) yaml.set('dueDate', card.dueDate)
     else yaml.delete('dueDate')

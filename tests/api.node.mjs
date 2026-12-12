@@ -102,6 +102,7 @@ test('이슈 목록에서 PR 제외 및 업무 식별자를 통한 재시도 중
       items.unshift(item)
       return Response.json(item)
     }
+    if (url.includes('/pulls?')) return Response.json([items[0]])
     if (url.includes('/issues?')) return Response.json(items)
     return Response.json({ owner: { id: 155026969 }, has_issues: true })
   })
@@ -109,6 +110,10 @@ test('이슈 목록에서 PR 제외 및 업무 식별자를 통한 재시도 중
   assert.equal((await call(issues, { repo: '../unsafe' }, null, { cookie })).code, 400)
   const result = await call(issues, query, null, { cookie })
   assert.deepEqual(result.data.items.map(i => i.title), ['새 문제'])
+  const list = kind => call(issues, { repo: query.repo, list: kind }, null, { cookie })
+  assert.equal((await list('invalid')).code, 400)
+  assert.deepEqual((await list('issues')).data.items.map(i => i.number), [11, 10])
+  assert.deepEqual((await list('pulls')).data.items, [{ number: 12, title: 'PR', closed: false }])
   const card = { id: 'example', title: '문제 풀이', since: new Date().toISOString() }
   for (let i = 0; i < 2; i++) {
     const response = await call(issues, query, card, { cookie })

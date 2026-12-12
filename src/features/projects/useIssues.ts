@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { bindings, configure, enqueue, findBinding, rebind, syncIssues, type Binding } from '../../storage/issues'
+import { bindings, configure, enqueue, findBinding, rebind, resolveIssue, syncIssues, type Binding } from '../../storage/issues'
 import type { Card, Category, Vault } from '../../storage/types'
 import { findProject, projectFolders } from './readProject'
 
@@ -11,6 +11,7 @@ type Props = {
 const message = (e: unknown) => e instanceof Error && !(e instanceof TypeError) ? e.message : 'GitHub 연결을 확인해 주세요.'
 
 export function useIssues(props: Props) {
+  const hold = useRef<string | undefined>(undefined)
   const latest = useRef(props)
   useLayoutEffect(() => { latest.current = props })
   const [link, setLink] = useState<Binding>()
@@ -39,7 +40,7 @@ export function useIssues(props: Props) {
     try {
       await syncIssues(root, category, pull, card => {
         if (latest.current.root === root) latest.current.onCard(category, card)
-      })
+      }, id => hold.current === id)
       report(category, '')
       await reload(category)
     } catch (e) {
@@ -99,7 +100,11 @@ export function useIssues(props: Props) {
     if (!entered && !pending.has(category)) return
     if (entered) void enqueue(category, card).then(() => reload(category)).catch(e => report(category, message(e)))
     clearTimeout(pending.get(category))
-    pending.set(category, window.setTimeout(() => {
+    pending.set(category, window.setTimeout(function flush() {
+      if (hold.current && latest.current.active === category) {
+        pending.set(category, window.setTimeout(flush, 2200))
+        return
+      }
       pending.delete(category)
       if (latest.current.root === root) void run(category, false)
     }, 2200))
@@ -119,5 +124,12 @@ export function useIssues(props: Props) {
     try { await run(active, true) } finally { setBusy(false) }
   }
 
-  return { link, busy, error: active ? errors[active.path.join('/')] : '', connected, save, checkNow, saved, relocate }
+  async function resolve(repo: string, card: Card, create: boolean) {
+    if (!active) throw new Error('프로젝트를 다시 열어 주세요.')
+    const url = await resolveIssue(active, repo, card, create)
+    await reload(active)
+    return url
+  }
+
+  return { issuePicker: { hold, resolve }, link, busy, error: active ? errors[active.path.join('/')] : '', connected, save, checkNow, saved, relocate }
 }

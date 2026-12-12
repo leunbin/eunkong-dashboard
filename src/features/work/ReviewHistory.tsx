@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react'
 import { ExternalLink, RefreshCw } from 'lucide-react'
-import { loadReviews, type ReviewThread } from '../../storage/reviews'
+import { linkedPR, loadReviews, type ReviewThread } from '../../storage/reviews'
 import type { Draft } from './useWorkDraft'
 
 type Props = {
@@ -35,7 +35,7 @@ function Thread({ thread }: { thread: ReviewThread }) {
 
 export function ReviewHistory({ draft, connected, setDraft }: Props) {
   const threads = draft.card.githubReviews ?? []
-  const url = threads[0]?.url
+  const url = linkedPR(threads)
   const id = draft.card.id
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
@@ -59,7 +59,7 @@ export function ReviewHistory({ draft, connected, setDraft }: Props) {
         if (controller.signal.aborted) return
         setDraft(current => {
           const previous = current?.card.githubReviews
-          if (!current || current.card.id !== id || previous?.[0]?.url !== url) return current
+          if (!current || current.card.id !== id || !previous || linkedPR(previous) !== url) return current
           if (JSON.stringify(previous[0].entries) === JSON.stringify(entries)) return current
           return { ...current, card: { ...current.card, githubReviews: [{ url, entries }, ...previous.slice(1)] } }
         })
@@ -98,8 +98,8 @@ export function ReviewHistory({ draft, connected, setDraft }: Props) {
       {error && <p role="alert" className="notice error">{error}</p>}
       {!loading && !error && connected && !threads[0].entries.length &&
         <p className="review-empty">아직 이 PR에 등록된 리뷰가 없어요.</p>}
-      {threads.map(thread => <Thread key={thread.url} thread={thread}/>)}
     </>}
+    {threads.map(thread => <Thread key={thread.url} thread={thread}/>)}
     <textarea aria-label="리뷰 기록" placeholder="리뷰 메모를 남겨 보세요."
       rows={3} value={draft.card.reviewNotes ?? ''} onChange={event => {
         const reviewNotes = event.target.value

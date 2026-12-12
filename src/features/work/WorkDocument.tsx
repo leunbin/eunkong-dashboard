@@ -1,8 +1,10 @@
+import { GitHubLinks, type IssuePicker } from './GitHubLinks'
+import { changePR, linkedPR } from '../../storage/reviews'
 import { ReviewHistory } from './ReviewHistory'
 import { ReviewRequest } from './ReviewRequest'
 import type { Binding } from '../../storage/issues'
 import { lazy, Suspense, useState, type Dispatch, type SetStateAction } from 'react'
-import { ArrowLeft, CodeXml, ExternalLink } from 'lucide-react'
+import { ArrowLeft, CodeXml } from 'lucide-react'
 import { statuses, statusLabels, type Status, type Vault } from '../../storage/types'
 import type { Draft } from './useWorkDraft'
 
@@ -11,6 +13,7 @@ const DocumentBody = lazy(() => import('../editor/DocumentBody').then(module => 
 type Props = {
   connected: boolean
   binding?: Binding
+  issuePicker: IssuePicker
   issueProgress?: string
   projectPath?: string[]
   draft: Draft
@@ -32,11 +35,16 @@ type Props = {
 }
 
 export function WorkDocument({
-  connected, binding, issueProgress, projectPath, draft, vault, saving, deleting, editorBusy, closeDraft, projectMode, saveError, dirty,
+  connected, binding, issuePicker, issueProgress, projectPath, draft, vault, saving, deleting, editorBusy, closeDraft, projectMode, saveError, dirty,
   saved, save, removeWork, deleteError, setDraft, relativeRoot, setEditorBusy,
 }: Props) {
   const [reviewOpen, setReviewOpen] = useState(false)
-  const canReview = !!(binding || draft.card.issueUrl || draft.card.githubReviews?.length)
+  function linkPR(url?: string) {
+    setDraft(current => {
+      if (!current || current.card.id !== draft.card.id || linkedPR(current.card.githubReviews) === url) return current
+      return { ...current, card: { ...current.card, githubReviews: changePR(current.card.githubReviews, url) } }
+    })
+  }
   return <section className="work-document" aria-label="업무 상세">
     <header className="document-toolbar">
       <button className="button quiet" disabled={saving || deleting || editorBusy} onClick={() => closeDraft()}>
@@ -81,30 +89,21 @@ export function WorkDocument({
           const dueDate = event.target.value || undefined
           if (event.target.validity.valid) setDraft(current => current && { ...current, card: { ...current.card, dueDate } })
         }} /></label>
-      {!draft.card.issueUrl && issueProgress && <div className="related-issue" role="status"><span>관련 이슈</span>{issueProgress}</div>}
-      {draft.card.issueUrl && <div className="related-issue"><span>관련 이슈</span>
-        <a href={draft.card.issueUrl} target="_blank" rel="noopener noreferrer">
-          {draft.card.issueUrl.replace('https://github.com/', '').replace('/issues/', ' #')} <ExternalLink size={13}/>
-        </a>
-      </div>}
-      {canReview && <button type="button" className="button review-start" onClick={() => setReviewOpen(true)}>
+      {binding && <GitHubLinks key={binding.repo} binding={binding} connected={connected} picker={issuePicker}
+        card={draft.card} progress={issueProgress} linkPR={linkPR}
+        linkIssue={issueUrl => setDraft(current => current?.card.id === draft.card.id
+          ? { ...current, card: { ...current.card, issueUrl } } : current)} />}
+      {binding && <button type="button" className="button review-start" onClick={() => setReviewOpen(true)}>
         <CodeXml size={15}/>리뷰 요청하기
       </button>}
       </div>
       {reviewOpen && <ReviewRequest card={draft.card} binding={binding} close={() => setReviewOpen(false)}
-        linkPR={url => setDraft(current => {
-          if (!current || current.card.id !== draft.card.id) return current
-          const threads = current.card.githubReviews ?? []
-          if (threads[0]?.url === url) return current
-          const selected = threads.find(item => item.url === url) ?? { url, entries: [] }
-          const githubReviews = [selected, ...threads.filter(item => item.url !== url)]
-          return { ...current, card: { ...current.card, githubReviews } }
-        })}/>}
+        linkPR={linkPR}/>}
       <Suspense fallback={<p role="status">편집기 불러오는 중…</p>}>
         <DocumentBody key={draft.card.id} vault={vault} value={draft.text} relativeRoot={relativeRoot}
           onChange={text => setDraft(current => current ? { ...current, text } : current)} onBusy={setEditorBusy} />
       </Suspense>
-      {(canReview || draft.card.reviewNotes) && <ReviewHistory draft={draft} connected={connected} setDraft={setDraft}/>}
+      {binding && <ReviewHistory draft={draft} connected={connected} setDraft={setDraft}/>}
     </article>
   </section>
 }

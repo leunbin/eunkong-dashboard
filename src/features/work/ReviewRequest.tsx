@@ -1,4 +1,4 @@
-import { parsePullRequest } from '../../storage/reviews'
+import { linkedPR, parsePullRequest } from '../../storage/reviews'
 import { useEffect, useRef, useState } from 'react'
 import { Copy, ExternalLink, GitPullRequest, X } from 'lucide-react'
 import type { Binding } from '../../storage/issues'
@@ -11,7 +11,7 @@ type Props = { card: Card; binding?: Binding; linkPR: (url: string) => void; clo
 export function ReviewRequest({ card, binding, linkPR, close }: Props) {
   const dialog = useRef<HTMLDialogElement>(null)
   const manual = useRef<HTMLTextAreaElement>(null)
-  const [address, setAddress] = useState(card.githubReviews?.[0]?.url ?? '')
+  const [address, setAddress] = useState(linkedPR(card.githubReviews) ?? '')
   const target = parsePullRequest(address)
   const [result, setResult] = useState<'idle' | 'copied' | 'manual'>('idle')
   const text = reviewPrompt(address, card.issueUrl, binding?.reviewPrompt)

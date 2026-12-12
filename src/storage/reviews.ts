@@ -6,7 +6,17 @@ export type ReviewEntry = {
   path: string
   line: number | null
 }
-export type ReviewThread = { url: string; entries: ReviewEntry[] }
+export type ReviewThread = { url: string; entries: ReviewEntry[]; detached?: boolean }
+
+export function linkedPR(threads?: ReviewThread[]) {
+  return threads?.[0]?.detached ? undefined : threads?.[0]?.url
+}
+
+export function changePR(threads: ReviewThread[] = [], url?: string): ReviewThread[] {
+  if (!url) return threads.map(thread => ({ ...thread, detached: true }))
+  const selected = threads.find(item => item.url === url)
+  return [{ url, entries: selected?.entries ?? [] }, ...threads.filter(item => item.url !== url)]
+}
 
 export function parsePullRequest(input: string) {
   const match = input.trim().match(/^https:\/\/github\.com\/([a-z\d][a-z\d-]{0,38}\/[\w.-]{1,100})\/pull\/([1-9]\d*)(?:[/?#][^\s]*)?$/i)
@@ -26,7 +36,7 @@ export function readThreads(value: unknown): ReviewThread[] | undefined {
       typeof e.author === 'string' && typeof e.body === 'string' && typeof e.path === 'string' &&
       typeof e.time === 'string' && Number.isFinite(Date.parse(e.time)) &&
       (e.line === null || Number.isSafeInteger(e.line)))
-    threads.push({ url: target.url, entries })
+    threads.push({ url: target.url, entries, ...(item.detached === true ? { detached: true } : {}) })
   }
   return threads.length ? threads : undefined
 }

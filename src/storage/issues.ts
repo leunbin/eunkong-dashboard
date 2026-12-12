@@ -22,11 +22,12 @@ export type Binding = {
 const key = 'project-issues'
 const lock = 'projectdesk-issues'
 
-async function request<T>(repo: string, after?: number, body?: object): Promise<T> {
+async function request<T>(repo: string, after?: number, body?: object, list?: string, signal?: AbortSignal): Promise<T> {
   const query = new URLSearchParams({ repo })
+  if (list) query.set("list", list)
   if (after !== undefined) query.set('after', String(after))
   const response = await fetch('/api/issues?' + query, {
-    method: body ? 'POST' : 'GET', cache: 'no-store', signal: AbortSignal.timeout(45000),
+    method: body ? 'POST' : 'GET', cache: 'no-store', signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(45000)]) : AbortSignal.timeout(45000),
     headers: { 'X-ProjectDesk': '1', 'Content-Type': 'application/json' },
     ...(body ? { body: JSON.stringify(body) } : {})
   })
@@ -91,10 +92,10 @@ export function rebind(changes: { before: Category; after?: Category }[]) {
   })
 }
 
-export function syncIssues(root: Vault, category: Category, pull: boolean, changed: (card: Card) => void) {
+export function syncIssues(root: Vault, category: Category, pull: boolean, changed: (card: Card) => void, held: (id: string) => boolean = () => false) {
   return navigator.locks.request(lock, async () => {
     const link = await findBinding(await bindings(), category)
-    if (!link) return
+    if (!link || (!link.pull && !link.pending.length)) return
     const url = (issue: Issue) => 'https://github.com/' + link.repo + '/issues/' + issue.number
     const { vault, cards } = await readProject(root, [category], category)
     const incoming = pull && link.pull ? await request<Result>(link.repo, link.cursor) : undefined
@@ -115,6 +116,7 @@ export function syncIssues(root: Vault, category: Category, pull: boolean, chang
     }
 
     for (const item of [...link.pending]) {
+      if (held(item.id)) continue
       const card = cards.find(c => c.id === item.id)
       if (link.push && card && !card.issueUrl && card.status === 'todo' && card.title !== '제목 없음') {
         const issue = await request<Issue>(link.repo, undefined, { ...item, title: card.title })
@@ -126,5 +128,26 @@ export function syncIssues(root: Vault, category: Category, pull: boolean, chang
     }
     if (pull) link.checked = Date.now()
     await replace(category, link)
+  })
+}
+
+export function listLinks(repo: string, list: 'issues' | 'pulls', signal: AbortSignal) {
+  return request<{ items: Pick<Issue, 'number' | 'title' | 'closed'>[]; truncated?: boolean }>(
+    repo, undefined, undefined, list, signal)
+}
+
+export function resolveIssue(category: Category, repo: string, card: Card, create: boolean) {
+  return navigator.locks.request(lock, async () => {
+    const link = await findBinding(await bindings(), category)
+    if (!link || link.repo !== repo) throw new Error('저장소 연결을 다시 확인하세요.')
+    const pending = link.pending.find(item => item.id === card.id)
+    const issue = create ? await request<Issue>(repo, undefined, {
+      id: card.id, title: card.title.trim(), since: pending?.since ?? card.createdAt
+    }) : undefined
+    if (pending) {
+      link.pending = link.pending.filter(item => item !== pending)
+      await replace(category, link)
+    }
+    return issue && 'https://github.com/' + repo + '/issues/' + issue.number
   })
 }
