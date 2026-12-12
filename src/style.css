@@ -364,3 +364,9 @@ fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
 @media (max-width: 550px) {
   .page-heading:has(> .project-heading) { align-items: flex-start; flex-wrap: wrap; }
 }
+
+/* 오른쪽 본문 영역의 배경 */
+.shell > main {
+  --canvas: #fff;
+  background-color: var(--canvas);
+}
