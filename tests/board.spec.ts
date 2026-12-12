@@ -332,6 +332,7 @@ test('폴더 선택 취소와 만료된 권한을 처리한다', async ({ page }
   await connect.click()
   const defaultProject = page.getByRole('button', { name: '새 프로젝트', exact: true })
   await expect(defaultProject).toBeEnabled()
+  await expect(page.locator('.toast-region')).toHaveText('저장 폴더를 연결했습니다.')
   await page.reload()
   const reconnect = page.getByRole('button', { name: '다시 연결' })
   await expect(defaultProject).toHaveCount(0)
@@ -339,6 +340,7 @@ test('폴더 선택 취소와 만료된 권한을 처리한다', async ({ page }
   await expect(page.getByRole('alert')).toContainText('폴더 권한이 거부되었습니다.')
   await reconnect.click()
   await expect(defaultProject).toBeEnabled()
+  await expect(page.locator('.toast-region')).toHaveText('저장 폴더를 연결했습니다.')
 })
 
 test('카테고리와 하위 폴더에서 독립적인 보드와 공용 첨부를 사용한다', async ({ page }) => {

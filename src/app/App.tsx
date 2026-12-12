@@ -1,3 +1,4 @@
+import { SyncFailureDialog } from '../features/settings/SyncFailureDialog'
 import { useIssues } from '../features/projects/useIssues'
 import { IssueConnection } from '../features/projects/IssueConnection'
 import { useSync } from '../features/settings/useSync'
@@ -173,13 +174,13 @@ export function App() {
   }
 
   function navigate(next: typeof view) {
-    if (projectMutation.current) return
-    if (draft && !closeDraft()) return
+    if (projectMutation.current || (draft && !closeDraft())) return false
     setCategoryForm(undefined)
     setProjectEdit(undefined)
     setCardMenu(undefined)
     setSidebarOpen(false)
     setView(next)
+    return true
   }
 
   async function openProject(next?: Category, mode: typeof projectMode = 'board', route?: DocumentRoute) {
@@ -360,7 +361,7 @@ export function App() {
       applyFolder(handle, data)
       try {
         await rememberFolder('set', handle)
-        setNotice({ text: '저장 폴더를 연결했습니다.' })
+        setToast({ text: '저장 폴더를 연결했습니다.' })
       } catch {
         setNotice({ text: '폴더는 연결되었지만 브라우저에 연결을 기억할 수 없습니다.', error: true })
       }
@@ -512,6 +513,14 @@ export function App() {
   </section>
 
   return <div className="shell">
+    {sync.prompt && <SyncFailureDialog error={sync.error} connected={sync.session.connected}
+      retry={sync.prompt === 'upload' && sync.session.connected ? sync.retryUpload : undefined}
+      busy={working || saving || deleting || editorBusy} dismiss={sync.dismissPrompt}
+      review={() => {
+        if (!navigate('settings')) return
+        sync.dismissPrompt()
+        if (sync.session.connected) void sync.inspect()
+      }} />}
     <div className="toast-region" role="status" aria-atomic="true">
       {toast && <div className="toast"><Check size={16} aria-hidden="true" />{toast.text}</div>}
     </div>

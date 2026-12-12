@@ -11,6 +11,7 @@ test('프로젝트와 첨부 동기화, 칸반 자동 반영, 원격 변경 및 
   }
   let head: string | null = null
   let loggedIn = false
+  let failNextCommit = false
   await page.route('**/api/auth?*', async route => {
     const action = new URL(route.request().url()).searchParams.get('action')
     if (action === 'github') {
@@ -33,6 +34,10 @@ test('프로젝트와 첨부 동기화, 칸반 자동 반영, 원격 변경 및 
       head = '1'.repeat(40)
       await route.fulfill({ json: { head } })
     } else if (query.get('op') === 'commit') {
+      if (failNextCommit) {
+        failNextCommit = false
+        return route.fulfill({ status: 502, json: {} })
+      }
       expect(body.head).toBe(head)
       for (const change of body.changes) {
         if (change.sha === null) files.delete(change.path)
@@ -74,6 +79,11 @@ test('프로젝트와 첨부 동기화, 칸반 자동 반영, 원격 변경 및 
   const first = page.getByRole('button', { name: '첫 동기화 시작' })
   await expect(first).toBeEnabled()
   expect(files.size).toBe(0)
+  const dialog = page.getByRole('dialog', { name: 'GitHub 동기화 실패' })
+  failNextCommit = true
+  await first.click()
+  await dialog.getByRole('button', { name: '변경 사항 확인' }).click()
+  await expect(dialog).toBeHidden()
   await first.click()
   await expect(page.getByText(/동기화 완료/)).toBeVisible()
   const path = 'cards/연동/연동-0001-첫 문서.md'
@@ -82,8 +92,13 @@ test('프로젝트와 첨부 동기화, 칸반 자동 반영, 원격 변경 및 
   expect(blobs.get(files.get('attachments/그림.png')!)).toEqual(Buffer.from([0,132,255]))
   await page.getByRole('switch').check()
   await page.locator('.sidebar').getByRole('button', { name: '연동', exact: true }).click()
+  failNextCommit = true
   await page.getByLabel('첫 문서 상태 변경').click()
   await page.getByRole('menuitemradio', { name: '진행 중' }).click()
+  await expect(dialog).toBeVisible()
+  expect(content()).toContain('status: backlog')
+  await dialog.getByRole('button', { name: '다시 동기화' }).click()
+  await expect(dialog).toBeHidden()
   await expect.poll(content, { timeout: 8000 }).toContain('status: doing')
   await settings.click()
   await page.getByRole('switch').uncheck()

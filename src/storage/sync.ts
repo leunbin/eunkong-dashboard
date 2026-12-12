@@ -2,6 +2,8 @@ import { github, type Change } from './github'
 import { projectStructureLock, writeContents } from './fileWrites'
 import { setting } from './vault'
 
+export class SyncReviewRequired extends Error {}
+
 type Root = FileSystemDirectoryHandle
 type History = { root: Root; files: Map<string, string>; time: number; auto: boolean }
 type Local = { sha: string; file?: File }
@@ -108,8 +110,8 @@ export async function synchronize(root: Root, approved?: Plan) {
   return navigator.locks.request(projectStructureLock, () => navigator.locks.request('projectdesk-attachments', async () => {
     const { plan, local, files, saved } = await compare(root)
     if (approved && approved.signature !== plan.signature) throw changed()
-    if (plan.conflicts.length) throw new Error('양쪽에서 수정한 파일이 있습니다. 설정에서 충돌을 확인하세요.')
-    if (!approved && (!saved?.auto || plan.downloads.length)) throw new Error('GitHub 변경 사항을 설정에서 먼저 확인하세요.')
+    if (plan.conflicts.length) throw new SyncReviewRequired('양쪽에서 수정한 파일이 있습니다. 설정에서 충돌을 확인하세요.')
+    if (!approved && (!saved?.auto || plan.downloads.length)) throw new SyncReviewRequired('GitHub 변경 사항을 설정에서 먼저 확인하세요.')
     const staged = new Map<string, Uint8Array<ArrayBuffer>>()
     for (const { path, sha } of plan.downloads) {
       if (!sha || path.endsWith(marker)) continue

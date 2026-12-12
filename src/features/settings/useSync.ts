@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { github } from '../../storage/github'
-import { backup, historyFor, preview, setAutomatic, synchronize, type Plan } from '../../storage/sync'
+import { SyncReviewRequired, backup, historyFor, preview, setAutomatic, synchronize, type Plan } from '../../storage/sync'
 
 type Root = FileSystemDirectoryHandle
 const failure = (error: unknown) => error instanceof Error && !(error instanceof TypeError)
@@ -10,6 +10,7 @@ export function useSync(root: Root | undefined, refresh: (root: Root) => Promise
   const [session, setSession] = useState<Awaited<ReturnType<typeof github.session>>>({ enabled: false, connected: false })
   const [history, setHistory] = useState<Awaited<ReturnType<typeof historyFor>>>()
   const [plan, setPlan] = useState<Plan>()
+  const [prompt, setPrompt] = useState<'upload' | 'review'>()
   const [error, setError] = useState('')
   const [message, setMessage] = useState('')
   const [activity, setActivity] = useState('')
@@ -35,6 +36,7 @@ export function useSync(root: Root | undefined, refresh: (root: Root) => Promise
 
   useEffect(() => {
     let stale = false
+    setPrompt(undefined)
     setHistory(undefined)
     setPending(false)
     setPlan(undefined)
@@ -65,6 +67,7 @@ export function useSync(root: Root | undefined, refresh: (root: Root) => Promise
         setHistory(saved)
       } catch (e) {
         setError(failure(e))
+        setPrompt(e instanceof SyncReviewRequired ? 'review' : 'upload')
         github.session().then(setSession).catch(() => {})
         setPending(true)
       } finally {
@@ -74,7 +77,7 @@ export function useSync(root: Root | undefined, refresh: (root: Root) => Promise
     return () => clearTimeout(timer)
   }, [revision, root, session.connected, history, pending, activity, error, plan])
 
-  async function run(label: string, action: () => Promise<void>) {
+  async function run(label: string, action: () => Promise<void>, promptOnFailure = false) {
     if (activity) return
     setActivity(label)
     setWorking(true)
@@ -82,6 +85,7 @@ export function useSync(root: Root | undefined, refresh: (root: Root) => Promise
     setMessage('')
     try { await action() } catch (e) {
       setError(failure(e))
+      if (promptOnFailure) setPrompt('review')
       setPlan(undefined)
       github.session().then(setSession).catch(() => {})
     } finally {
@@ -103,7 +107,7 @@ export function useSync(root: Root | undefined, refresh: (root: Root) => Promise
       const result = await preview(root)
       setPlan(result)
       setPending(!!(result.uploads.length || result.downloads.length || result.conflicts.length))
-    })
+    }, true)
   }
 
   function apply() {
@@ -117,7 +121,7 @@ export function useSync(root: Root | undefined, refresh: (root: Root) => Promise
       setPending(false)
       if (plan.downloads.length) await refresh(root)
       setMessage('동기화 완료 · 업로드 ' + plan.uploads.length + '건 · 다운로드 ' + plan.downloads.length + '건')
-    })
+    }, true)
   }
 
   function toggle(auto: boolean) {
@@ -136,7 +140,17 @@ export function useSync(root: Root | undefined, refresh: (root: Root) => Promise
     })
   }
 
+  function dismissPrompt() {
+    setPrompt(undefined)
+  }
+
+  function retryUpload() {
+    dismissPrompt()
+    setError('')
+    setPending(true)
+  }
+
   const status = activity || (error || plan?.conflicts.length ? '동기화 확인 필요' : !session.connected ? '' :
     !history ? 'GitHub · 설정 필요' : pending ? 'GitHub · 동기화 대기' : 'GitHub · 연결됨')
-  return { session, history, plan, error, activity, message, logout, inspect, apply, toggle, changed, status, exportData }
+  return { prompt, dismissPrompt, retryUpload, session, history, plan, error, activity, message, logout, inspect, apply, toggle, changed, status, exportData }
 }
