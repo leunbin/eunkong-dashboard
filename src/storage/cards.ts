@@ -1,3 +1,4 @@
+import { readThreads } from './reviews'
 import { localDay, readDay } from './dates'
 import { isScalar, isSeq, parseDocument } from 'yaml'
 import { ConflictError, statuses, type Card, type Status, type Vault } from './types'
@@ -15,6 +16,8 @@ function parseCard(source: string, filename: string, legacyNumber?: string, flat
   if (flatWork && (typeof number !== 'string' || !/^\d{4,}$/.test(number))) return null
   const workNumber = typeof number === 'string' ? number : undefined
   const issue = document.get('issueUrl')
+  const reviews = document.get('githubReviews', true)
+  const notes = document.get('reviewNotes')
   const id = document.get('id')
   const title = document.get('title')
   const status = document.get('status') as Status
@@ -27,6 +30,8 @@ function parseCard(source: string, filename: string, legacyNumber?: string, flat
   const parts = isSeq(path) ? path.items.map(item => isScalar(item) ? item.value : undefined) : []
   const projectPath = parts.every(part => typeof part === 'string') && isWorkspacePath(parts) ? parts : undefined
   return { id, title, status, createdAt, updatedAt, source, workNumber, projectPath,
+    githubReviews: isSeq(reviews) ? readThreads(reviews.toJSON()) : undefined,
+    reviewNotes: typeof notes === 'string' ? notes : undefined,
     issueUrl: typeof issue === 'string' && /^https:\/\/github\.com\/[\w-]+\/[\w.-]+\/issues\/[1-9]\d*$/.test(issue) ? issue : undefined,
     startDate: readDay(document.get('startDate')) ?? localDay(new Date(createdAt)),
     dueDate: readDay(document.get('dueDate')),
@@ -166,6 +171,8 @@ async function writeCardContents(vault: Vault, card: Card): Promise<Card> {
     yaml.set('id', card.id)
     yaml.set('title', card.title)
     yaml.set('status', card.status)
+    if (card.githubReviews) yaml.set('githubReviews', card.githubReviews)
+    if (card.reviewNotes !== undefined) yaml.set('reviewNotes', card.reviewNotes)
     if (card.issueUrl) yaml.set('issueUrl', card.issueUrl)
     yaml.set('startDate', card.startDate)
     if (card.dueDate) yaml.set('dueDate', card.dueDate)

@@ -5,6 +5,8 @@ test('프로젝트 이슈 양방향 생성과 링크 보존', async ({ page }) =
   const url = 'https://github.com/' + repo + '/issues/'
   const items = [{ number: 18, title: '지난 문제', createdAt: '2026-12-01T01:00:00Z' }]
   const posted: string[] = []
+  let review = '시간 복잡도를 확인하세요.'
+  let failReviews = false
   await page.addInitScript(() => {
     FileSystemHandle.prototype.queryPermission = async () => 'granted'
     window.showDirectoryPicker = async () => navigator.storage.getDirectory()
@@ -14,6 +16,14 @@ test('프로젝트 이슈 양방향 생성과 링크 보존', async ({ page }) =
     const request = route.request()
     const params = new URL(request.url()).searchParams
     expect(params.get('repo')).toBe(repo)
+    if (params.has('pr')) {
+      expect(params.get('pr')).toBe('42')
+      if (failReviews) return route.fulfill({ status: 403, json: { error: '리뷰 권한이 필요합니다.' } })
+      return route.fulfill({ json: { entries: [{
+        id: 'discussion_r-11', author: 'reviewer', time: '2026-11-29T05:00:00Z',
+        body: review, path: 'solutions/Main.java', line: 12
+      }] } })
+    }
     if (request.method() === 'POST') {
       const data = request.postDataJSON()
       expect(Object.keys(data).sort()).toEqual(['id', 'since', 'title'])
@@ -52,7 +62,51 @@ test('프로젝트 이슈 양방향 생성과 링크 보존', async ({ page }) =
   await todo.click()
   await expect(page.getByLabel('업무 제목')).toHaveValue('[오늘] 이진 탐색')
   await expect(page.locator('.task-properties a')).toHaveAttribute('href', url + '19')
-  await page.getByRole('button', { name: '보드', exact: true }).click()
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write'])
+  await page.context().route('https://chatgpt.com/**', route => route.fulfill({ contentType: 'text/html', body: 'ChatGPT' }))
+  await page.getByRole('button', { name: '리뷰 요청하기' }).click()
+  const pr = page.getByLabel('GitHub PR 주소')
+  await pr.fill(url + '19')
+  await expect(page.getByRole('button', { name: '복사하고 ChatGPT 열기' })).toBeDisabled()
+  await pr.fill('https://github.com/' + repo + '/pull/42/files?diff=split')
+  const popup = page.context().waitForEvent('page')
+  await page.getByRole('button', { name: '복사하고 ChatGPT 열기' }).click()
+  const tab = await popup
+  await expect(tab).toHaveURL('https://chatgpt.com/')
+  await tab.close()
+  await page.bringToFront()
+  const prompt = await page.evaluate(() => navigator.clipboard.readText())
+  expect(prompt).toContain('시간·공간 복잡도')
+  expect(prompt).toContain('https://github.com/' + repo + '/pull/42')
+  expect(prompt).not.toContain('diff=split')
+  expect(prompt).toContain('리뷰 코멘트')
+  await page.getByRole('button', { name: '리뷰 요청 닫기' }).click()
+  await page.locator('.review-notes summary').click()
+  const history = page.locator('.review-notes')
+  await expect(history.getByText('@reviewer')).toBeVisible()
+  await expect(history.getByText('solutions/Main.java:12')).toBeVisible()
+  await expect(history.getByText(review)).toBeVisible()
+  await expect(history.locator('article a')).toHaveAttribute('href', 'https://github.com/' + repo + '/pull/42#discussion_r11')
+  await page.getByLabel('리뷰 기록').fill('오버플로 주의')
+  review = '수정된 리뷰입니다.'
+  await history.getByRole('button', { name: '리뷰 새로고침' }).click()
+  await expect(history.getByText(review)).toBeVisible()
+  await expect(history.locator('article')).toHaveCount(1)
+  await expect(page.getByLabel('리뷰 기록')).toHaveValue('오버플로 주의')
+  failReviews = true
+  await expect(page.getByText('저장 완료', { exact: true })).toBeVisible()
+  await page.reload()
+  await page.locator('.review-notes summary').click()
+  await expect(page.getByLabel('리뷰 기록')).toHaveValue('오버플로 주의')
+  await expect(history.getByRole('alert')).toContainText('리뷰 권한')
+  await expect(history.getByText(review)).toBeVisible()
+  failReviews = false
+  review = '새 탭에서 돌아온 뒤 갱신된 리뷰'
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
+  await expect(history.getByText(review)).toBeVisible()
+  await expect(page.getByText('저장 완료', { exact: true })).toBeVisible()
+  await page.getByRole('button', { name: '업무 목록', exact: true }).click()
+  await page.getByRole('button', { name: '보드 보기' }).click()
   await page.locator('.lane.todo .icon-button').click()
   await page.getByLabel('업무 제목').fill('그래프 연습')
   await expect(page.locator('.task-properties a')).toHaveAttribute('href', url + '20', { timeout: 8000 })

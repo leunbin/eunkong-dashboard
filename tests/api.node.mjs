@@ -117,3 +117,34 @@ test('이슈 목록에서 PR 제외 및 업무 식별자를 통한 재시도 중
   }
   assert.equal(writes, 1)
 })
+
+test('PR 리뷰와 인라인·대화 댓글을 페이지별로 읽고 중복과 미게시 리뷰를 제외한다', async t => {
+  const { default: issues } = await import('../api/issues.js')
+  const cookie = await ownerSession(t)
+  const query = { repo: 'leunbin/daily-coding-test', pr: '42' }
+  const item = { id: 13, body: '리뷰', user: { login: 'reviewer' }, created_at: '2026-11-01T12:00:00Z' }
+  const paths = []
+  t.mock.method(globalThis, 'fetch', async (url, options) => {
+    assert.equal(options.method, 'GET')
+    const path = new URL(url).pathname
+    paths.push(path)
+    if (path.endsWith('/pulls/42/reviews')) return Response.json([
+      { ...item, submitted_at: '2026-11-02T12:00:00Z' },
+      { ...item, id: 22, state: 'PENDING' }, { ...item, id: 23, body: '' },
+    ])
+    if (path.endsWith('/pulls/42/comments')) return Response.json([{ ...item, path: 'Main.java', original_line: 17 }])
+    if (path.endsWith('/issues/42/comments')) return Response.json(url.endsWith('page=1')
+      ? Array(100).fill(item) : [{ ...item, id: 14, body: '두 번째 페이지' }])
+    return Response.json({ owner: { id: 155026969 } })
+  })
+  assert.equal((await call(issues, query)).code, 401)
+  assert.equal((await call(issues, { ...query, pr: '../' }, null, { cookie })).code, 400)
+  assert.equal(paths.length, 0)
+  const response = await call(issues, query, null, { cookie })
+  assert.equal(response.code, 200)
+  const rows = response.data.entries
+  assert.equal(rows.length, 4)
+  assert.equal(rows[0].id, 'pullrequestreview-13')
+  assert.equal(rows.find(r => r.path === 'Main.java').line, 17)
+  assert.ok(rows.some(r => r.body === '두 번째 페이지'))
+})

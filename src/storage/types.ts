@@ -1,3 +1,5 @@
+import type { ReviewThread } from './reviews'
+
 export const statuses = ['backlog', 'todo', 'doing', 'blocked', 'done'] as const
 export type Status = typeof statuses[number]
 export const statusLabels: Record<Status, string> = { backlog: '백로그', todo: '할 일', doing: '진행 중', blocked: '막힘', done: '완료' }
@@ -12,6 +14,8 @@ export type Card = {
   body: string
   source: string | null
   issueUrl?: string
+  reviewNotes?: string
+  githubReviews?: ReviewThread[]
   workNumber?: string
   workFilename?: string
   legacyWork?: boolean

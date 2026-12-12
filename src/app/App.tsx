@@ -443,7 +443,7 @@ export function App() {
       setDraft(current => current?.card.id === card.id ? {
         ...current,
         card: { ...card, title: current.card.title, status: current.card.status,
-          startDate: current.card.startDate, dueDate: current.card.dueDate },
+          githubReviews: current.card.githubReviews, reviewNotes: current.card.reviewNotes, startDate: current.card.startDate, dueDate: current.card.dueDate },
       } : current)
       setSaved(true)
     } catch (error) {
@@ -543,7 +543,7 @@ export function App() {
         </>}
       </header>
       <div className={draft ? 'workspace document-workspace' : 'workspace'}>
-        {draft && vault ? <WorkDocument
+        {draft && vault ? <WorkDocument key={draft.card.id} connected={issues.connected} binding={issues.link}
           issueProgress={issues.link?.pending.some(item => item.id === draft.card.id)
             ? issues.error || (issues.connected ? 'GitHub 이슈 생성 대기 중' : 'GitHub 로그인 필요') : undefined}
           projectPath={category?.path ?? draft.card.projectPath} draft={draft} vault={vault} saving={saving} deleting={deleting}

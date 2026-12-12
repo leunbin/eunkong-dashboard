@@ -16,6 +16,7 @@ export type Binding = {
   private: boolean
   pending: Pending[]
   checked?: number
+  reviewPrompt?: string
 }
 
 const key = 'project-issues'
@@ -52,7 +53,7 @@ async function replace(category: Category, next?: Binding) {
   await setting(key, 'set', all)
 }
 
-export function configure(category: Category, options?: { repo: string; push: boolean; pull: boolean; include: boolean }) {
+export function configure(category: Category, options?: { repo: string; push: boolean; pull: boolean; include: boolean; reviewPrompt: string }) {
   return navigator.locks.request(lock, async () => {
     if (!options) return replace(category)
     const repo = options.repo.trim().replace(/^https:\/\/github\.com\//i, '').replace(/\/$/, '').replace(/\.git$/, '').toLowerCase()
@@ -61,6 +62,7 @@ export function configure(category: Category, options?: { repo: string; push: bo
     const previous = current?.repo === repo ? current : undefined
     await replace(category, {
       repo, directory: category.directory, private: result.private, push: options.push, pull: options.pull,
+      reviewPrompt: options.reviewPrompt.trim(),
       pending: options.push ? previous?.pending ?? [] : [],
       cursor: options.include ? 0 : previous?.pull && options.pull ? previous.cursor : result.latest,
     })
