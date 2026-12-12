@@ -14,6 +14,7 @@ function parseCard(source: string, filename: string, legacyNumber?: string, flat
   const number = flatWork ? document.get('workNumber') : legacyNumber
   if (flatWork && (typeof number !== 'string' || !/^\d{4,}$/.test(number))) return null
   const workNumber = typeof number === 'string' ? number : undefined
+  const issue = document.get('issueUrl')
   const id = document.get('id')
   const title = document.get('title')
   const status = document.get('status') as Status
@@ -26,6 +27,7 @@ function parseCard(source: string, filename: string, legacyNumber?: string, flat
   const parts = isSeq(path) ? path.items.map(item => isScalar(item) ? item.value : undefined) : []
   const projectPath = parts.every(part => typeof part === 'string') && isWorkspacePath(parts) ? parts : undefined
   return { id, title, status, createdAt, updatedAt, source, workNumber, projectPath,
+    issueUrl: typeof issue === 'string' && /^https:\/\/github\.com\/[\w-]+\/[\w.-]+\/issues\/[1-9]\d*$/.test(issue) ? issue : undefined,
     startDate: readDay(document.get('startDate')) ?? localDay(new Date(createdAt)),
     dueDate: readDay(document.get('dueDate')),
     workFilename: flatWork ? filename : undefined, body: source.slice(match[0].length) }
@@ -164,6 +166,7 @@ async function writeCardContents(vault: Vault, card: Card): Promise<Card> {
     yaml.set('id', card.id)
     yaml.set('title', card.title)
     yaml.set('status', card.status)
+    if (card.issueUrl) yaml.set('issueUrl', card.issueUrl)
     yaml.set('startDate', card.startDate)
     if (card.dueDate) yaml.set('dueDate', card.dueDate)
     else yaml.delete('dueDate')

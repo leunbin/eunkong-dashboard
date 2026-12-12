@@ -1,11 +1,12 @@
 import { lazy, Suspense, type Dispatch, type SetStateAction } from 'react'
-import { ArrowLeft } from 'lucide-react'
+import { ArrowLeft, ExternalLink } from 'lucide-react'
 import { statuses, statusLabels, type Status, type Vault } from '../../storage/types'
 import type { Draft } from './useWorkDraft'
 
 const DocumentBody = lazy(() => import('../editor/DocumentBody').then(module => ({ default: module.DocumentBody })))
 
 type Props = {
+  issueProgress?: string
   projectPath?: string[]
   draft: Draft
   vault: Vault
@@ -26,7 +27,7 @@ type Props = {
 }
 
 export function WorkDocument({
-  projectPath, draft, vault, saving, deleting, editorBusy, closeDraft, projectMode, saveError, dirty,
+  issueProgress, projectPath, draft, vault, saving, deleting, editorBusy, closeDraft, projectMode, saveError, dirty,
   saved, save, removeWork, deleteError, setDraft, relativeRoot, setEditorBusy,
 }: Props) {
   return <section className="work-document" aria-label="업무 상세">
@@ -73,6 +74,12 @@ export function WorkDocument({
           const dueDate = event.target.value || undefined
           if (event.target.validity.valid) setDraft(current => current && { ...current, card: { ...current.card, dueDate } })
         }} /></label>
+      {!draft.card.issueUrl && issueProgress && <div className="related-issue" role="status"><span>관련 이슈</span>{issueProgress}</div>}
+      {draft.card.issueUrl && <div className="related-issue"><span>관련 이슈</span>
+        <a href={draft.card.issueUrl} target="_blank" rel="noopener noreferrer">
+          {draft.card.issueUrl.replace('https://github.com/', '').replace('/issues/', ' #')} <ExternalLink size={13}/>
+        </a>
+      </div>}
       </div>
       <Suspense fallback={<p role="status">편집기 불러오는 중…</p>}>
         <DocumentBody key={draft.card.id} vault={vault} value={draft.text} relativeRoot={relativeRoot}

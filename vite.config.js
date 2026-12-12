@@ -1,4 +1,5 @@
 import { defineConfig, loadEnv } from 'vite'
+import issues from './api/issues.js'
 import auth from './api/auth.js'
 import storage from './api/storage.js'
 
@@ -6,7 +7,7 @@ import storage from './api/storage.js'
 function serveApi(server) {
   server.middlewares.use(async (req, res, next) => {
     const url = new URL(req.url, 'http://localhost')
-    const handler = url.pathname === '/api/auth' ? auth : url.pathname === '/api/storage' ? storage : null
+    const handler = url.pathname === '/api/auth' ? auth : url.pathname === '/api/storage' ? storage : url.pathname === '/api/issues' ? issues : null
     if (!handler) return next()
     res.status = code => { res.statusCode = code; return res }
     res.json = data => {
@@ -36,7 +37,7 @@ function serveApi(server) {
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), ['GITHUB_', 'PROJECTDESK_'])
-  for (const name of ['PROJECTDESK_ACCESS_KEY', 'GITHUB_TOKEN', 'GITHUB_CLIENT_ID', 'GITHUB_CLIENT_SECRET']) {
+  for (const name of ['PROJECTDESK_ACCESS_KEY', 'GITHUB_TOKEN', 'GITHUB_ISSUES_TOKEN', 'GITHUB_CLIENT_ID', 'GITHUB_CLIENT_SECRET']) {
     if (env[name]) process.env[name] ??= env[name]
   }
   return {

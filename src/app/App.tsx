@@ -1,8 +1,10 @@
+import { useIssues } from '../features/projects/useIssues'
+import { IssueConnection } from '../features/projects/IssueConnection'
 import { useSync } from '../features/settings/useSync'
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { localDay } from '../storage/dates'
 import { filterTasks, WorkFilters, type Filters } from '../features/work/WorkFilters'
-import { Check, ChevronRight, FolderOpen, Menu } from 'lucide-react'
+import { Check, ChevronRight, FolderOpen, GitBranch, Menu } from 'lucide-react'
 import { ProjectSidebar, type CategoryForm } from '../features/projects/ProjectSidebar'
 import { ProjectsHome } from '../features/projects/ProjectsHome'
 import { findProject, readProject } from '../features/projects/readProject'
@@ -67,6 +69,18 @@ export function App() {
   const { body, title, dirty, relativeRoot } = useWorkDraft(
     draft, existing, category?.path.length ?? 0, !saving && !deleting && !editorBusy && !saveError, save,
   )
+  const issues = useIssues({
+    root: rootVault, categories, active: category, connected: sync.session.connected,
+    onCard(project, card) {
+      sync.changed()
+      if (view === 'home') setCategories(current => [...current])
+      if (!category || categoryKey(project.path) !== categoryKey(category.path)) return
+      upsertCard(card)
+      setDraft(current => current?.card.id === card.id ? {
+        ...current, card: { ...current.card, source: card.source, issueUrl: card.issueUrl, updatedAt: card.updatedAt }
+      } : current)
+    },
+  })
   const autoRename = useEffectEvent(() => { void saveProjectName() })
 
   useEffect(() => {
@@ -267,6 +281,7 @@ export function App() {
       renamed = true
       sync.changed()
       const tree = await readCategories(rootVault.cards)
+      await issues.relocate(category, path, tree)
       const selected = findProject(tree, path)
       if (!selected) throw new Error('이름을 바꾼 프로젝트를 다시 불러올 수 없습니다.')
       const project = await readProject(rootVault, tree, selected)
@@ -304,6 +319,7 @@ export function App() {
     setCardMenu(undefined)
     try {
       await deleteCategory(rootVault, category)
+      await issues.relocate(category)
       sync.changed()
       const prefix = categoryKey(category.path)
       setExpanded(current => new Set([...current].filter(key => key !== prefix && !key.startsWith(prefix + '/'))))
@@ -401,6 +417,11 @@ export function App() {
 
   function commit(card: Card) {
     sync.changed()
+    issues.saved(card, cards.find(item => item.id === card.id))
+    upsertCard(card)
+  }
+
+  function upsertCard(card: Card) {
     setCards(current => [card, ...current.filter(item => item.id !== card.id)]
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt)))
   }
@@ -476,16 +497,18 @@ export function App() {
   const connectionStatus = vault ? '연결됨' : folder ? '권한 확인 필요' : '연결되지 않음'
 
   const projectName = category?.directory.name ?? ''
-  const connectPanel = !vault && <section className="connect-panel">
-    <div className="folder-icon"><FolderOpen size={24} /></div>
-    <div><h2>저장 폴더</h2>
-      <p>Mac의 <strong>문서(Documents)</strong>에 <strong>ProjectDesk</strong> 폴더를 만들고 선택하세요.</p>
-      {!supported && <p role="alert">설정에서 브라우저 저장소를 사용하거나 데스크톱 Chrome에서 폴더를 연결하세요.</p>}
+  const connectPanel = !vault && <section className="home-connect" aria-label="저장소 연결">
+    <p>{!supported ? '설정에서 브라우저 저장소를 사용할 수 있어요.'
+      : folder ? '저장된 업무를 보려면 ‘' + folder.name + '’ 폴더에 다시 연결하세요.'
+      : '프로젝트와 문서는 연결한 폴더에 저장됩니다.'}</p>
+    <div className="home-connect-actions">
+      <button className="button" disabled={working} onClick={() => navigate('settings')}>
+        <GitBranch size={15} aria-hidden="true"/> {sync.session.connected ? 'GitHub 설정' : 'GitHub 연결'}
+      </button>
+      <button className="button primary" disabled={!supported || working} onClick={() => void connect(Boolean(folder))}>
+        <FolderOpen size={16} aria-hidden="true"/> {folder ? '다시 연결' : '저장 폴더 연결'}
+      </button>
     </div>
-    <button className="button" disabled={working} onClick={() => navigate('settings')}>GitHub 연결</button>
-    <button className="button primary" disabled={!supported || working} onClick={() => void connect(Boolean(folder))}>
-      {folder ? '다시 연결' : '저장 폴더 연결'}
-    </button>
   </section>
 
   return <div className="shell">
@@ -511,7 +534,10 @@ export function App() {
         </>}
       </header>
       <div className={draft ? 'workspace document-workspace' : 'workspace'}>
-        {draft && vault ? <WorkDocument projectPath={category?.path ?? draft.card.projectPath} draft={draft} vault={vault} saving={saving} deleting={deleting}
+        {draft && vault ? <WorkDocument
+          issueProgress={issues.link?.pending.some(item => item.id === draft.card.id)
+            ? issues.error || (issues.connected ? 'GitHub 이슈 생성 대기 중' : 'GitHub 로그인 필요') : undefined}
+          projectPath={category?.path ?? draft.card.projectPath} draft={draft} vault={vault} saving={saving} deleting={deleting}
           editorBusy={editorBusy} closeDraft={closeDraft} projectMode={projectMode} saveError={saveError}
           dirty={dirty} saved={saved} save={save} removeWork={removeWork}
           deleteError={deleteError} setDraft={setDraft} relativeRoot={relativeRoot} setEditorBusy={setEditorBusy} /> : view === 'home' ? <ProjectsHome rootVault={rootVault} working={working} setSidebarOpen={setSidebarOpen} startCategory={startCategory}
@@ -522,6 +548,8 @@ export function App() {
             setCardMenu(undefined)
             setProjectMode(mode)
           }} notice={notice} unreadable={unreadable} cards={visibleCards} begin={begin}
+          issueConnection={category && <IssueConnection key={JSON.stringify([category.path, issues.link?.repo])} project={projectName}
+            issues={issues} settings={() => navigate('settings')} />}
           filters={<WorkFilters value={filters} count={visibleCards.length} total={cards.length}
             onChange={next => { setCardMenu(undefined); setFilters(next) }} />}
           board={<WorkBoard cards={visibleCards} drop={drop} dragging={dragging} hasDraft={!!draft}

@@ -1,7 +1,6 @@
 @media (max-width: 900px) {
   :root { --sidebar-width: 194px; }
   .workspace:not(.document-workspace), .topbar { padding-inline: 17px; }
-  .connect-panel { flex-wrap: wrap; }
 }
 @media (max-width: 650px) {
   .shell { display: block; }
