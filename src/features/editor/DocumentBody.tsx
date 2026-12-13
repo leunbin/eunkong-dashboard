@@ -29,9 +29,11 @@ const commands = [
 
 type Range = { from: number; to: number }
 type Popup = { left: number; top: number; maxHeight: number }
-type Menu = Range & Popup & { index: number; options: (typeof commands)[number][] }
+type Mention = { name:string; href:string }
+type Command = typeof commands[number] | Mention
+type Menu = Range & Popup & { index: number; options: Command[] }
 type FilePicker = { range: Range; popup: Popup; files?: WorkspaceFile[]; index: number }
-type Props = { vault: Vault; value: string; relativeRoot: string; onChange: (value: string) => void; onBusy: (busy: boolean) => void }
+type Props = { floatingFormat?: boolean; mentions?: Mention[]; onMention?:(href:string)=>void; vault: Vault; value: string; relativeRoot: string; onChange: (value: string) => void; onBusy: (busy: boolean) => void }
 
 function positionPopup(rect: { top: number; bottom: number; left: number }, height: number, width: number): Popup {
   const viewport = window.visualViewport
@@ -204,6 +206,38 @@ export function DocumentBody(props: Props) {
   const menuElement = useRef<HTMLDivElement>(null)
   const fileList = useRef<HTMLDivElement>(null)
   const editable = useRef(true)
+  const [format,setFormat] = useState<{left:number;top:number;active:string[]}>()
+  useLayoutEffect(() => {
+    if (!props.floatingFormat) return
+    function position() {
+      const view = viewRef.current
+      const selection = window.getSelection()
+      if (!view?.hasFocus() || !selection?.rangeCount || selection.isCollapsed ||
+          !view.dom.contains(selection.anchorNode) || !view.dom.contains(selection.focusNode) ||
+          view.state.selection instanceof NodeSelection || view.state.selection.$from.parent.type.spec.code) {
+        setFormat(undefined)
+        return
+      }
+      const rect = selection.getRangeAt(0).getBoundingClientRect()
+      if (rect.bottom < 0 || rect.top > innerHeight) return setFormat(undefined)
+      const {from,to} = view.state.selection
+      setFormat({
+        left: Math.max(8,Math.min(innerWidth-124,rect.left+rect.width/2-58)),
+        top: rect.top > 106 ? rect.top-48 : Math.min(innerHeight-48,rect.bottom+8),
+        active: ['strong','em','code'].filter(mark => view.state.doc.rangeHasMark(from,to,richSchema.marks[mark]))
+      })
+    }
+    document.addEventListener('selectionchange',position)
+    document.addEventListener('focusin',position)
+    window.addEventListener('scroll',position,true)
+    window.addEventListener('resize',position)
+    return () => {
+      document.removeEventListener('selectionchange',position)
+      document.removeEventListener('focusin',position)
+      window.removeEventListener('scroll',position,true)
+      window.removeEventListener('resize',position)
+    }
+  },[props.floatingFormat])
   const [menu, setMenu] = useState<Menu>()
   const [picker, setPicker] = useState<FilePicker>()
   const [query, setQuery] = useState('')
@@ -261,9 +295,19 @@ export function DocumentBody(props: Props) {
     fileInput.current?.click()
   }
 
-  async function choose(command: typeof commands[number], range: Range) {
+  async function choose(command: Command, range: Range) {
     showMenu()
     setError('')
+    if ('href' in command) {
+      const view = viewRef.current
+      if (!view) return
+      const link = richSchema.marks.link.create({href:command.href})
+      const text = richSchema.text('@'+command.name,[link])
+      const tr = view.state.tr.replaceWith(range.from,range.to,[text,richSchema.text(' ')])
+      view.dispatch(tr.setSelection(Selection.near(tr.doc.resolve(range.from+text.nodeSize+1))).scrollIntoView())
+      view.focus()
+      return
+    }
     if ('create' in command) {
       insert(range, command.create(), 'cursor' in command ? command.cursor : 1)
     } else if (command.action === 'upload') {
@@ -328,6 +372,18 @@ export function DocumentBody(props: Props) {
         }
         callbacks.current.onChange(writeRichDocument(next.doc, callbacks.current.relativeRoot))
         const { $from, empty } = next.selection
+        const mentions = callbacks.current.mentions
+        if (mentions && empty && $from.parent.isTextblock && !$from.parent.type.spec.code) {
+          const match = $from.parent.textBetween(0,$from.parentOffset,'',' ').match(/(?:^|\s)@([^@\s]*)$/)
+          if (match) {
+            const options = mentions.filter(m => m.name.toLowerCase().includes(match[1].toLowerCase()))
+            if (options.length) {
+              showMenu({options,index:0,from:$from.pos-match[1].length-1,to:$from.pos,
+                ...positionPopup(view.coordsAtPos($from.pos),Math.min(224,options.length*34+12),210)})
+              return
+            }
+          }
+        }
         const text = $from.parent.textContent
         if (!editable.current || !empty || $from.parent.type !== nodes.paragraph ||
             $from.parentOffset !== text.length || !/^\/[^/\\.:\n]*$/.test(text)) {
@@ -385,6 +441,8 @@ export function DocumentBody(props: Props) {
         click(_view, event) {
           if (event.target instanceof Element && event.target.closest('a')) {
             event.preventDefault()
+            const href = event.target.closest('a')?.getAttribute('href')
+            if (href?.startsWith('#project-')) callbacks.current.onMention?.(href)
             return true
           }
           return false
@@ -440,6 +498,19 @@ export function DocumentBody(props: Props) {
 
   return <div className="rich-document">
     <div ref={host} />
+    {format && !menu && !picker && <div className="dev-format" role="group" aria-label="글자 서식"
+      style={{left:format.left,top:format.top}} onMouseDown={e => e.preventDefault()}>
+      {Object.entries({strong:'굵게',em:'기울임',code:'인라인 코드'}).map(([mark,title]) =>
+        <button key={mark} type="button" title={title} aria-label={title} aria-pressed={format.active.includes(mark)}
+          onClick={() => {
+            const view = viewRef.current
+            if (!view) return
+            toggleMark(richSchema.marks[mark])(view.state,view.dispatch)
+            const {from,to} = view.state.selection
+            setFormat({...format,active:Object.keys(richSchema.marks).filter(name =>
+              view.state.doc.rangeHasMark(from,to,richSchema.marks[name]))})
+          }}>{mark === 'strong' ? <b>B</b> : mark === 'em' ? <i>I</i> : '<>'}</button>)}
+    </div>}
     {menu && <SlashMenu element={menuElement} left={menu.left} top={menu.top} maxHeight={menu.maxHeight}
       options={menu.options} selectedIndex={menu.index} onChoose={command => void choose(command, menu)} />}
     <input hidden type="file" accept="image/png,image/jpeg,image/gif,image/webp,image/avif,image/bmp,.ico" ref={fileInput} onChange={event => {

@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { Archive, Circle, CircleCheck, CircleDashed, CirclePause, Folder, Plus, Search, FolderPlus, ChevronDown, ChevronRight } from 'lucide-react'
+import { RotateCcw, Archive, Circle, CircleCheck, CircleDashed, CirclePause, Folder, Plus, Search, FolderPlus, ChevronDown, ChevronRight } from 'lucide-react'
 import { draftPath } from '../../app/documentRoute'
 import { readCards, readWork } from '../../storage/cards'
 import { statuses, statusLabels, type Status } from '../../storage/types'
@@ -97,13 +97,21 @@ function Overview({ root, categories, working, openProject }: Pick<Props, 'categ
   return <>
     {!!unreadable && <p className="notice error" role="alert">읽을 수 없는 파일 {unreadable}개를 제외했어요.</p>}
     <div className="dash-tools">
-      <select aria-label="프로젝트 선택" value={selected?.key ?? '/'} onChange={event => {
-        setScope(event.target.value)
-        setLimit(10)
-      }}>
-        <option value="/">전체 프로젝트</option>
-        {projects.map(p => <option key={p.key} value={p.key}>{p.name}</option>)}
-      </select>
+      <div className="dash-scope">
+        <select aria-label="프로젝트 선택" value={selected?.key ?? '/'} onChange={event => {
+          setScope(event.target.value)
+          setLimit(10)
+        }}>
+          <option value="/">전체 프로젝트</option>
+          {projects.map(p => <option key={p.key} value={p.key}>{p.name}</option>)}
+        </select>
+        {(filter || query || selected) && <button className="button quiet dash-reset" aria-label="필터 초기화" title="필터 초기화" onClick={() => {
+          setScope(undefined)
+          setFilter(undefined)
+          setQuery('')
+          setLimit(10)
+        }}><RotateCcw size={15}/><span>필터 초기화</span></button>}
+      </div>
       {selected || projects.length === 1
         ? <button className="button primary" disabled={working}
             onClick={() => startTask((selected ?? projects[0]).category)}>
@@ -145,12 +153,6 @@ function Overview({ root, categories, working, openProject }: Pick<Props, 'categ
         </a>)}
         {!matches.length && <p className="dash-empty">{!tasks.length ? '새 업무를 추가해 프로젝트를 시작하세요.' : '조건에 맞는 업무가 없어요.'}</p>}
         {matches.length > limit && <button className="button quiet" onClick={() => setLimit(limit + 10)}>더 보기 ({matches.length - limit})</button>}
-        {(filter || query || selected) && <button className="button quiet" onClick={() => {
-          setScope(undefined)
-          setFilter(undefined)
-          setQuery('')
-          setLimit(10)
-        }}>필터 초기화</button>}
       </section>
       <section>
         <header><h2>프로젝트 진행률</h2><span>완료 / 전체</span></header>

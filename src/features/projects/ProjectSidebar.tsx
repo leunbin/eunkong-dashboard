@@ -3,7 +3,7 @@ import { CategoryTree } from './CategoryTree'
 import { categoryKey } from '../../storage/categories'
 import type { Category } from '../../storage/types'
 
-export type CategoryForm = { parent?: Category; name: string; error?: string }
+export type CategoryForm = { development?: boolean; parent?: Category; name: string; error?: string }
 
 type Props = {
   sidebarOpen: boolean
@@ -53,6 +53,12 @@ export function ProjectSidebar({
         <label>{categoryForm.parent ? categoryForm.parent.directory.name + ' 하위 폴더' : '새 프로젝트'}
           <input autoFocus required disabled={working} aria-label="폴더 이름" placeholder="폴더 이름"
             value={categoryForm.name} onChange={event => setCategoryForm({ ...categoryForm, name: event.target.value, error: undefined })} />
+        </label>
+        <label>프로젝트 유형
+          <select className="button" disabled={working} value={categoryForm.development ? 'dev' : 'basic'}
+            onChange={e => setCategoryForm({...categoryForm,development:e.target.value === 'dev'})}>
+            <option value="basic">일반 프로젝트</option><option value="dev">개발 프로젝트</option>
+          </select>
         </label>
         {categoryForm.error && <p role="alert">{categoryForm.error}</p>}
         <div>

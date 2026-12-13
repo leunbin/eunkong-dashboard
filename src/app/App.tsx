@@ -1,3 +1,5 @@
+import { initializeStudio, useStudio } from '../features/projects/useStudio'
+import { RelatedNotes } from '../features/projects/Studio'
 import { SyncFailureDialog } from '../features/settings/SyncFailureDialog'
 import { useIssues } from '../features/projects/useIssues'
 import { IssueConnection } from '../features/projects/IssueConnection'
@@ -52,6 +54,8 @@ export function App() {
   const sync = useSync(rootVault?.root, async handle => {
     applyFolder(handle, await load(handle))
   }, setWorking)
+  const studio = useStudio(category, sync.changed)
+  const origin = useRef<{card:string;note:string} | undefined>(undefined)
   const [notice, setNotice] = useState<{ text: string; error?: boolean }>()
   const [toast, setToast] = useState<{ text: string }>()
   const [draft, setDraft] = useState<Draft>()
@@ -118,7 +122,14 @@ export function App() {
     setUnreadable(project.unreadable)
     setProjectMode(mode)
     if (!route) return
-    if (project.document) openDraft(project.document)
+    if (route.kind === 'note') {
+      if (!project.category) return setNotice({text:'문서의 프로젝트를 찾을 수 없습니다.',error:true})
+      const key = 'studio/'+project.category.path.join('/')
+      sessionStorage.setItem(key,'문서')
+      sessionStorage.setItem(key+':note',route.id)
+      window.dispatchEvent(new CustomEvent('studio-note',{detail:key}))
+      history.replaceState(null,'',location.pathname+location.search)
+    } else if (project.document) openDraft(project.document)
     else if (route.kind === 'new' && project.category) openDraft(newCard('backlog', route.path))
     else setNotice({ text: '해당 업무를 찾을 수 없습니다.', error: true })
   }
@@ -174,7 +185,7 @@ export function App() {
   }
 
   function navigate(next: typeof view) {
-    if (projectMutation.current || (draft && !closeDraft())) return false
+    if (!studio.canLeave() || projectMutation.current || (draft && !closeDraft())) return false
     setCategoryForm(undefined)
     setProjectEdit(undefined)
     setCardMenu(undefined)
@@ -184,7 +195,7 @@ export function App() {
   }
 
   async function openProject(next?: Category, mode: typeof projectMode = 'board', route?: DocumentRoute) {
-    if (working || projectMutation.current || !rootVault || (!route && draft && !closeDraft())) return
+    if (working || !studio.canLeave() || projectMutation.current || !rootVault || (!route && draft && !closeDraft())) return
     setWorking(true)
     setCategoryForm(undefined)
     setProjectEdit(undefined)
@@ -217,7 +228,7 @@ export function App() {
   })
 
   function startCategory(parent?: Category) {
-    if (working || (draft && !closeDraft())) return
+    if (working || !studio.canLeave() || (draft && !closeDraft())) return
     setCategoryForm({ parent, name: '' })
   }
 
@@ -236,6 +247,7 @@ export function App() {
     setWorking(true)
     try {
       const directory = await createCategory(parent?.directory ?? rootVault.cards, name)
+      if (categoryForm.development) await initializeStudio(directory)
       sync.changed()
       const path = [...(parent?.path ?? []), directory.name]
       const tree = await readCategories(rootVault.cards)
@@ -254,7 +266,7 @@ export function App() {
       setSidebarOpen(false)
       setView('project')
     } catch (error) {
-      setCategoryForm({ parent, name, error: error instanceof Error && !(error instanceof DOMException)
+      setCategoryForm({ ...categoryForm, error: error instanceof Error && !(error instanceof DOMException)
         ? error.message : messageFor(error, '폴더를 만들 수 없습니다.') })
     } finally {
       setWorking(false)
@@ -437,6 +449,11 @@ export function App() {
       const card = input.source === null ? await saveNewWork(vault, input) : await writeCard(vault, input)
       if (card.workNumber && documentRoute()?.kind === 'new') history.replaceState(null, '', draftPath(card, category))
       commit(card)
+      if (origin.current?.card === card.id) {
+        const noteId = origin.current.note
+        studio.update({notes: studio.data.notes.map(n => n.id === noteId ? {...n,tasks:[...n.tasks,card.id]} : n)})
+        origin.current = undefined
+      }
       if (existing && existing.status !== card.status) {
         setToast({ text: '업무를 ‘' + statusLabels[card.status] + '’ 상태로 변경했습니다.' })
       }
@@ -542,15 +559,21 @@ export function App() {
           {draft && <><ChevronRight size={13} /><span>{draft.card.workNumber ? '#' + draft.card.workNumber : draft.card.source === null ? '새 업무' : '업무 상세'}</span></>}
         </>}
       </header>
+      {studio.failed && <p role="alert" className="notice error">{studio.state} <button className="button" onClick={() => studio.update({})}>다시 저장</button></p>}
       <div className={draft ? undefined : 'workspace'}>
-        {draft && vault ? <WorkDocument key={draft.card.id} connected={issues.connected} binding={issues.link} issuePicker={issues.issuePicker}
+        {draft && vault ? <WorkDocument related={studio.data.enabled && <RelatedNotes model={studio} card={draft.card}/>} key={draft.card.id} connected={issues.connected} binding={issues.link} issuePicker={issues.issuePicker}
           issueProgress={issues.link?.pending.some(item => item.id === draft.card.id)
             ? issues.error || (issues.connected ? 'GitHub 이슈 생성 대기 중' : 'GitHub 로그인 필요') : undefined}
           projectPath={category?.path ?? draft.card.projectPath} draft={draft} vault={vault} saving={saving} deleting={deleting}
           editorBusy={editorBusy} closeDraft={closeDraft} projectMode={projectMode} saveError={saveError}
           dirty={dirty} saved={saved} save={save} removeWork={removeWork}
           deleteError={deleteError} setDraft={setDraft} relativeRoot={relativeRoot} setEditorBusy={setEditorBusy} /> : view === 'home' ? <ProjectsHome rootVault={rootVault} working={working} setSidebarOpen={setSidebarOpen} startCategory={startCategory}
-          connectPanel={connectPanel} notice={notice} openProject={openProject} categories={categories} /> : view === 'project' ? <ProjectView category={category} projectEdit={projectEdit} working={working}
+          connectPanel={connectPanel} notice={notice} openProject={openProject} categories={categories} /> : view === 'project' ? <ProjectView key={JSON.stringify(category?.path)} repo={issues.link?.repo} studio={studio} allCards={cards}
+          fromNote={(note,title) => {
+            const card = {...newCard('backlog'),title}
+            origin.current = {card:card.id,note}
+            begin(card)
+          }} category={category} projectEdit={projectEdit} working={working}
           setProjectEdit={setProjectEdit} saveProjectName={saveProjectName} isProjectMutating={() => projectMutation.current}
           editProjectName={editProjectName} projectName={projectName} vault={vault} create={create}
           removeProject={removeProject} projectMode={projectMode} onModeChange={mode => {

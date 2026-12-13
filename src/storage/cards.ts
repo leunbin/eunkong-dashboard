@@ -1,3 +1,4 @@
+import { isProjectFile } from './projectFiles'
 import { readThreads } from './reviews'
 import { localDay, readDay } from './dates'
 import { isScalar, isSeq, parseDocument } from 'yaml'
@@ -42,7 +43,7 @@ export async function readCards(vault: Vault) {
   const cards: Card[] = []
   let unreadable = 0
   for await (const entry of vault.cards.values()) {
-    if (entry.kind !== 'file' || !entry.name.endsWith('.md')) continue
+    if (isProjectFile(entry.name) || entry.kind !== 'file' || !entry.name.endsWith('.md')) continue
     try {
       const card = parseCard(await (await (entry as FileSystemFileHandle).getFile()).text(), entry.name)
       if (card) cards.push(card)

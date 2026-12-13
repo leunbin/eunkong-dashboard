@@ -81,3 +81,9 @@
 .new-task-picker svg:last-child { right: 12px; }
 .new-task-picker:has(select:open) svg:last-child { transform: translateY(-50%) rotate(180deg); }
 @supports not (appearance: base-select) { .new-task-picker select.button { appearance: none; } }
+.dash-scope { display: flex; align-items: center; min-width: 0; gap: 6px; }
+.dash-scope select { max-width: 100%; text-overflow: ellipsis; }
+.dash-scope .dash-reset { color: var(--accent); padding-inline: 8px; flex: none; }
+@container (max-width: 480px) {
+  .dash-reset span { display: none; }
+}

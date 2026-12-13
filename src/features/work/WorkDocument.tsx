@@ -11,6 +11,7 @@ import type { Draft } from './useWorkDraft'
 const DocumentBody = lazy(() => import('../editor/DocumentBody').then(module => ({ default: module.DocumentBody })))
 
 type Props = {
+  related: React.ReactNode
   connected: boolean
   binding?: Binding
   issuePicker: IssuePicker
@@ -36,7 +37,7 @@ type Props = {
 
 export function WorkDocument({
   connected, binding, issuePicker, issueProgress, projectPath, draft, vault, saving, deleting, editorBusy, closeDraft, projectMode, saveError, dirty,
-  saved, save, removeWork, deleteError, setDraft, relativeRoot, setEditorBusy,
+  related, saved, save, removeWork, deleteError, setDraft, relativeRoot, setEditorBusy,
 }: Props) {
   const [reviewOpen, setReviewOpen] = useState(false)
   function linkPR(url?: string) {
@@ -99,6 +100,7 @@ export function WorkDocument({
       </div>
       {reviewOpen && <ReviewRequest card={draft.card} binding={binding} close={() => setReviewOpen(false)}
         linkPR={linkPR}/>}
+      {related}
       <Suspense fallback={<p role="status">편집기 불러오는 중…</p>}>
         <DocumentBody key={draft.card.id} vault={vault} value={draft.text} relativeRoot={relativeRoot}
           onChange={text => setDraft(current => current ? { ...current, text } : current)} onBusy={setEditorBusy} />
