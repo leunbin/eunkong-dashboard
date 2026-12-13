@@ -1,4 +1,6 @@
-import { defaultMarkdownParser, defaultMarkdownSerializer, MarkdownSerializer, schema as markdownSchema } from 'prosemirror-markdown'
+import MarkdownIt from 'markdown-it'
+import { tableNodes } from 'prosemirror-tables'
+import { MarkdownParser, defaultMarkdownParser, defaultMarkdownSerializer, MarkdownSerializer, schema as markdownSchema } from 'prosemirror-markdown'
 import { Schema, type Node, type NodeSpec } from 'prosemirror-model'
 import { readBody } from './markdown'
 import { isWorkspacePath } from '../../storage/attachments'
@@ -10,6 +12,7 @@ export function workspaceLinkPath(path: string[]) {
 
 export const richSchema = new Schema({
   nodes: markdownSchema.spec.nodes.append({
+    ...tableNodes({ tableGroup: 'block', cellContent: 'paragraph', cellAttributes: {} }),
     callout: { group: 'block', content: 'callout_title block+', defining: true,
       toDOM: () => ['aside', { class: 'rich-callout' }, 0] },
     callout_title: { content: 'inline*', toDOM: () => ['div', { class: 'rich-callout-title' }, 0] },
@@ -28,6 +31,25 @@ export const richSchema = new Schema({
 })
 
 const n = richSchema.nodes
+
+const tableMarkdown = new MarkdownIt('commonmark', { html: false }).enable('table')
+tableMarkdown.inline.ruler.before('html_inline', 'cell_break', (state, silent) => {
+  if (!state.src.startsWith('<br>', state.pos)) return false
+  if (!silent) state.push('hardbreak', 'br', 0)
+  state.pos += 4
+  return true
+})
+tableMarkdown.core.ruler.after('inline', 'cell_paragraphs', state => {
+  state.tokens = state.tokens.flatMap(token => {
+    if (token.type !== 'inline') return [token]
+    return [new state.Token('paragraph_open', 'p', 1), token, new state.Token('paragraph_close', 'p', -1)]
+  })
+})
+const tableParser = new MarkdownParser(richSchema, tableMarkdown, {
+  ...defaultMarkdownParser.tokens,
+  table: { block: 'table' }, thead: { ignore: true }, tbody: { ignore: true },
+  tr: { block: 'table_row' }, th: { block: 'table_cell' }, td: { block: 'table_cell' },
+})
 
 function paragraph(text: string) {
   return n.paragraph.create(null, text ? richSchema.text(text) : undefined)
@@ -103,6 +125,10 @@ export function readRichDocument(source: string, relativeRoot: string) {
         blocks.push(n.attachment.create({ path: ['attachments', block.detail], label: block.text }))
         break
       case 'raw':
+        if (block.detail === 'table') {
+          blocks.push(...tableParser.parse(block.text).content.content)
+          break
+        }
         if (block.text) blocks.push(n.raw_source.create(null, richSchema.text(block.text)))
         break
       default:
@@ -117,6 +143,19 @@ const richSerializers = new Map<string, MarkdownSerializer>()
 function createSerializer(relativeRoot: string) {
   return new MarkdownSerializer({
   ...defaultMarkdownSerializer.nodes,
+  table(state, node) {
+    node.forEach((row, _, index) => {
+      const cells: string[] = []
+      row.forEach(cell => cells.push(defaultMarkdownSerializer.serialize(cell).replaceAll('|', '\\|').replace(/\\\n/g, '<br>')))
+      state.write('| ' + cells.join(' | ') + ' |')
+      state.ensureNewLine()
+      if (!index) {
+        state.write('|' + ' --- |'.repeat(row.childCount))
+        state.ensureNewLine()
+      }
+    })
+    state.closeBlock(node)
+  },
   callout(state, node) {
     state.wrapBlock('> ', '> ', node, () => {
       state.write('[!NOTE]')

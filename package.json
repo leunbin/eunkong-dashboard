@@ -32,6 +32,7 @@
     "prosemirror-model": "^1.25.13",
     "prosemirror-schema-list": "^1.6.1",
     "prosemirror-state": "^1.4.4",
+    "prosemirror-tables": "^1.8.5",
     "prosemirror-view": "^1.44.3",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

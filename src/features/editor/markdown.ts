@@ -25,7 +25,9 @@ function parseBlock(raw: string, token: ReturnType<typeof markdown.parse>[number
   let block = makeBlock('raw', raw, '', gap)
   const heading = source.match(/^(#{1,6})(?:[ \t]+([^\n]*))?$/)
   const attachment = source.match(/^\[((?:\\.|[^\]\\])+)\]\(<?((?:\.\.\/)+attachments\/)([^/<>]+?)>?\)$/)
-  if (attachment && attachment[2] === attachmentPrefix && token.type === 'paragraph_open') {
+  if (token.type === 'table_open') {
+    block.detail = 'table'
+  } else if (attachment && attachment[2] === attachmentPrefix && token.type === 'paragraph_open') {
     try {
       const name = decodeURIComponent(attachment[3])
       if (name && !/[\\/\u0000]/.test(name) && name !== '.' && name !== '..') {

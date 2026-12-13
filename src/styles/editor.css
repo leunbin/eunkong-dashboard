@@ -117,3 +117,19 @@ fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
 }
 .rich-commands::-webkit-scrollbar { display: none; }
 .rich-commands button { flex: 0 0 auto; }
+
+.rich-table { margin: 12px 0; overflow-x: auto; }
+.rich-table table { table-layout: auto; border-collapse: collapse; }
+.rich-table :is(td, th) {
+  border: 1px solid var(--control-line);
+  padding: 7px 10px;
+  --default-cell-min-width: 110px;
+  overflow-wrap: anywhere;
+}
+.rich-table tr:first-child { background: var(--accent-soft); font-weight: 600; }
+.rich-table td p, .rich-table th p { margin: 0; }
+.rich-table-actions { display: none; position: sticky; left: 0; flex-wrap: wrap; gap: 4px; padding-top: 5px; }
+.rich-table.active .rich-table-actions { display: flex; }
+.rich-table-actions button { border: 0; border-radius: 5px; padding: 4px 7px; font-size: 12px; background: transparent; color: var(--muted); cursor: pointer; }
+.rich-table-actions button:hover { background: var(--accent-soft); color: var(--accent); }
+.rich-table-actions button:last-child:hover { color: #ae3434; }

@@ -1,3 +1,6 @@
+import { goToNextCell, isInTable, tableEditing } from 'prosemirror-tables'
+import 'prosemirror-tables/style/tables.css'
+import { createTable, exitTable, nextCell, tableView } from './table'
 import { useLayoutEffect, useRef, useState } from 'react'
 import { baseKeymap, chainCommands, exitCode, setBlockType, toggleMark } from 'prosemirror-commands'
 import { history, redo, undo } from 'prosemirror-history'
@@ -5,7 +8,7 @@ import { keymap } from 'prosemirror-keymap'
 import type { Node } from 'prosemirror-model'
 import { EditorState, NodeSelection, Selection } from 'prosemirror-state'
 import { liftListItem, sinkListItem, splitListItem } from 'prosemirror-schema-list'
-import { EditorView, type NodeView } from 'prosemirror-view'
+import { Decoration, DecorationSet, EditorView, type NodeView } from 'prosemirror-view'
 import 'prosemirror-view/style/prosemirror.css'
 import { SlashMenu } from './SlashMenu'
 import { AttachmentPreview, imageObjectUrl, imageType, previewFile, type Preview } from './AttachmentPreview'
@@ -20,6 +23,7 @@ const commands = [
   { name: '제목', aliases: 'heading', create: () => nodes.heading.create({ level: 2 }) },
   { name: '글머리 목록', aliases: 'bullet list', create: () => nodes.bullet_list.create(null, nodes.list_item.create(null, p())) },
   { name: '체크리스트', aliases: 'checklist task', create: () => nodes.task_list.create(null, nodes.task_item.create(null, p())) },
+  { name: '표', aliases: 'table 테이블', create: () => createTable(richSchema), cursor: 4 },
   { name: '콜아웃', aliases: 'callout note', create: () => nodes.callout.create(null, [nodes.callout_title.create(null, richSchema.text('참고')), p()]), cursor: 6 },
   { name: '인용', aliases: 'quote', create: () => nodes.blockquote.create(null, p()) },
   { name: '코드', aliases: 'code', create: () => nodes.code_block.create({ params: '' }) },
@@ -341,21 +345,31 @@ export function DocumentBody(props: Props) {
             'Mod-z': undo, 'Mod-Shift-z': redo, 'Mod-y': redo,
             'Mod-b': toggleMark(richSchema.marks.strong),
             'Mod-i': toggleMark(richSchema.marks.em),
-            'Mod-Enter': exitCode,
+            'Mod-Enter': chainCommands(exitTable, exitCode),
             'Shift-Enter': (state, dispatch) => {
               if (state.selection.$from.parent.type.spec.code) return false
               if (dispatch) dispatch(state.tr.replaceSelectionWith(nodes.hard_break.create()).scrollIntoView())
               return true
             },
-            'Enter': chainCommands(splitListItem(nodes.task_item, { checked: false }), splitListItem(nodes.list_item)),
-            'Tab': chainCommands(sinkListItem(nodes.task_item), sinkListItem(nodes.list_item)),
-            'Shift-Tab': chainCommands(liftListItem(nodes.task_item), liftListItem(nodes.list_item)),
+            'Enter': chainCommands(nextCell, splitListItem(nodes.task_item, { checked: false }), splitListItem(nodes.list_item)),
+            'Tab': chainCommands(nextCell, sinkListItem(nodes.task_item), sinkListItem(nodes.list_item)),
+            'Shift-Tab': chainCommands(goToNextCell(-1), liftListItem(nodes.task_item), liftListItem(nodes.list_item)),
           }),
           keymap(baseKeymap),
+          tableEditing(),
         ],
       }),
       attributes: { class: 'rich-editor', role: 'textbox', 'aria-label': '본문', 'aria-multiline': 'true', 'data-placeholder': '내용을 입력하세요' },
+      decorations(state) {
+        const { $from } = state.selection
+        for (let depth = $from.depth; depth > 0; depth--) {
+          if ($from.node(depth).type === nodes.table)
+            return DecorationSet.create(state.doc, [Decoration.node($from.before(depth), $from.after(depth), { class: 'active' })])
+        }
+        return null
+      },
       nodeViews: {
+        table: (_, view) => tableView(view),
         task_item: nodeControl, code_block: nodeControl, raw_source: sourceDisclosure,
         attachment: node => attachmentView(node, callbacks.current.vault.root, () => {
           setError('')
@@ -385,20 +399,20 @@ export function DocumentBody(props: Props) {
           }
         }
         const text = $from.parent.textContent
-        if (!editable.current || !empty || $from.parent.type !== nodes.paragraph ||
+        if (isInTable(next) || !editable.current || !empty || $from.parent.type !== nodes.paragraph ||
             $from.parentOffset !== text.length || !/^\/[^/\\.:\n]*$/.test(text)) {
           if (menuRef.current) showMenu()
           return
         }
         const query = text.slice(1).toLowerCase().replaceAll(' ', '')
-        const options = commands.filter(item => (item.name + item.aliases).toLowerCase().replaceAll(' ', '').includes(query))
+        const options = commands.filter(item => ($from.depth === 1 || item.name !== '표') && (item.name + item.aliases).toLowerCase().replaceAll(' ', '').includes(query))
         if (!options.length) { showMenu(); return }
         showMenu({ options, index: 0, from: $from.before(), to: $from.after(),
           ...positionPopup(view.coordsAtPos($from.start()), Math.min(224, options.length * 34 + 12), 210) })
       },
       handleTextInput(view, from, to, text) {
         const at = view.state.doc.resolve(from)
-        if (from !== to || at.parent.type !== nodes.paragraph || at.parentOffset !== at.parent.content.size) return false
+        if (isInTable(view.state) || from !== to || at.parent.type !== nodes.paragraph || at.parentOffset !== at.parent.content.size) return false
         const prefix = at.parent.textContent + text
         const heading = prefix.match(/^(#{1,6}) $/)
         const fence = prefix.match(/^(?:```|~~~)([\w+#.-]*) $/)
