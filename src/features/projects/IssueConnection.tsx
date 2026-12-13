@@ -1,4 +1,4 @@
-import { chatAddress } from '../reviewExtension/chat'
+import { chatAddress, reviewExtensionVersion } from '../reviewExtension/chat'
 import { useState } from 'react'
 import { GitFork, RefreshCw } from 'lucide-react'
 import type { useIssues } from './useIssues'
@@ -44,7 +44,7 @@ export function IssueConnection({ project, issues, settings }: Props) {
           {invalidChat && <p role="alert">공유 링크 대신 기존 ChatGPT 대화의 주소창 링크를 입력하세요.</p>}
           <p>주소를 저장하면 리뷰 요청 창에서 이 대화로 전송할 수 있어요. 비워 두면 복사 방식으로 사용합니다.</p>
           <button type="button" className="button" onClick={async () => (await import('../reviewExtension/download')).downloadExtension()}>
-            Chrome 확장 다운로드
+            Chrome 확장 다운로드 · v{reviewExtensionVersion}
           </button>
           <p>ZIP 압축을 풀고 chrome://extensions 에서 개발자 모드를 켠 뒤 ‘압축해제된 확장 프로그램을 로드합니다’로 폴더를 선택하세요. 설치 후 대시보드를 새로고침하세요.</p>
           <strong>리뷰 요청문</strong>

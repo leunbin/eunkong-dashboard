@@ -155,7 +155,9 @@ test('프로젝트 이슈 양방향 생성과 링크 보존', async ({ page }, t
   await chatInput.fill(chat + '?test=1')
   const download = page.waitForEvent('download')
   await page.getByRole('button', { name: 'Chrome 확장 다운로드' }).click()
-  const files = unzipSync(await readFile(await (await download).path()))
+  const archive = await download
+  expect(archive.suggestedFilename()).toBe('projectdesk-review-1.1.2.zip')
+  const files = unzipSync(await readFile(await archive.path()))
   expect(JSON.parse(strFromU8(files['manifest.json'])).version).toBe('1.1.2')
   await save.click()
   await expect(check).toBeEnabled()
