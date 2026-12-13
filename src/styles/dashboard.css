@@ -1,6 +1,6 @@
 .dashboard { container-type: inline-size; }
-.dashboard .page-heading p { font-size: 13px; color: var(--accent); margin-bottom: 7px; font-weight: 600; }
-.dashboard .button { border-radius: 8px; }
+.dash-title { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 14px; }
+.dash-title p { font-size: 13px; color: var(--muted); }
 .home-connect { margin: 0 0 20px; }
 .home-connect p {
   font-size: 14px; line-height: 1.55; color: var(--muted); word-break: keep-all; overflow-wrap: anywhere;
@@ -20,53 +20,73 @@
   min-width: 0; max-width: 60%; border: 1px solid var(--line); border-radius: 8px;
   background: white; color: inherit; font-size: 14px; padding: 8px; font-weight: 600;
 }
-.dash-stats { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; margin: 15px 0 24px; }
-.dashboard [data-state] { --ink: #645d77; --tint: #f2f0f6; }
-.dashboard [data-state=todo] { --ink: #285dac; --tint: #edf5ff; }
-.dashboard [data-state=doing] { --ink: #7041bc; --tint: #f2edff; }
-.dashboard [data-state=blocked] { --ink: #af432d; --tint: #fff1ea; }
-.dashboard [data-state=done] { --ink: #147355; --tint: #e6f8f0; }
-.dash-stats button, .dash-grid section {
-  border: 1px solid var(--line); border-radius: 14px; background: white; color: inherit;
-  padding: 20px; min-width: 0; box-shadow: 0 3px 9px #45216004;
+.dash-stats {
+  display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); margin: 16px 0 32px;
+  border-block: 1px solid var(--line);
 }
-.dash-stats button { text-align: left; transition: background .15s; }
-.dash-stats span { color: var(--ink); font-size: 13px; font-weight: 650; gap: 7px; }
-.dash-stats strong { display: block; margin-top: 10px; font-size: 28px; }
-.dash-stats button:hover, .dash-stats button[aria-pressed=true] { background: var(--tint); }
-.dash-stats button[aria-pressed=true] { border-color: var(--ink); }
-.dash-grid { display: grid; grid-template-columns: 1.75fr 1fr; gap: 18px; align-items: start; }
+.dash-stats button {
+  display: flex; align-items: center; justify-content: space-between; gap: 6px;
+  padding: 16px clamp(10px,1.6cqw,24px); min-width: 0; border: 0; background: white; color: inherit;
+}
+.dash-stats button + button { border-left: 1px solid var(--line); }
+.dash-stats span { font-size: 13px; color: var(--muted); font-weight: 550; gap: 6px; }
+.dash-stats svg { color: var(--status-color); }
+.dash-stats strong { font-size: 21px; font-weight: 620; font-variant-numeric: tabular-nums; }
+.dash-stats button:hover { background: var(--surface); }
+.dash-stats button[aria-pressed=true] {
+  background: color-mix(in srgb, var(--status-color) 7%, white);
+  box-shadow: inset 0 -2px var(--status-color);
+}
+.dash-stats button[aria-pressed=true] span { color: var(--text); }
+.dash-grid { display: grid; grid-template-columns: minmax(0,1.8fr) minmax(265px,1fr); gap: 32px; align-items: start; }
+.dash-grid section { min-width: 0; }
+.dash-grid section + section { border-left: 1px solid var(--line); padding-left: 28px; }
+.dash-grid header { min-height: 32px; }
+.dash-grid header select {
+  display: flex; align-items: center; padding: 6px; color: var(--muted); border: 0;
+  background: transparent; font-size: 12px;
+}
+.dash-grid header select:hover { background: var(--surface); }
 .dash-grid header { margin-bottom: 16px; }
 .dash-grid h2 { font-size: 17px; letter-spacing: -.03em; }
 .dash-grid small, .dash-grid header span, .dash-grid time { color: var(--muted); font-size: 12px; }
-.dash-grid h2 small { color: var(--accent); margin-left: 4px; font-size: 14px; }
+.dash-grid h2 small { color: var(--muted); margin-left: 4px; font-size: 14px; }
 .dash-search { border: 1px solid var(--line); border-radius: 8px; padding: 10px; color: var(--muted); margin-bottom: 8px; }
 .dash-search:focus-within { border-color: var(--accent); }
 .dash-search input { width: 100%; min-width: 0; border: none; outline: none; font-size: 14px; color: inherit; }
 .dash-row {
-  padding: 15px 0; width: 100%; background: transparent; color: inherit; border: none;
+  padding: 13px 4px; width: 100%; background: transparent; color: inherit; border: none;
   text-align: left; text-decoration: none; font-size: 14px;
 }
 .dash-row + .dash-row { border-top: 1px solid var(--line); }
-.dash-row:hover { color: var(--accent); background: #faf8fe; }
+.dash-row:hover { color: var(--accent); background: var(--hover); }
 .dash-row div { min-width: 0; flex: 1; }
 .dash-row strong, .dash-row div small { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.dash-row strong { font-weight: 600; }
+.dash-row strong { font-weight: 550; }
 .dash-row div small { margin-top: 5px; }
-.dash-row span { font-size: 12px; border-radius: 6px; background: var(--tint); color: var(--ink); padding: 4px 7px; }
-.dash-row time { width: 68px; text-align: right; }
-.dash-row svg { color: var(--accent); }
-.dash-row progress { display: block; width: 100%; height: 6px; margin-top: 9px; accent-color: var(--accent); }
+.dash-row span {
+  display: inline-flex; align-items: center; gap: 6px; width: 64px; flex: none;
+  font-size: 12px; color: var(--muted);
+}
+.dash-row span::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--status-color); }
+.dash-row time { width: 76px; text-align: right; }
+.dash-row svg { color: var(--muted); flex: none; }
+.dash-row > small { font-variant-numeric: tabular-nums; }
+.dash-row progress { display: block; width: 100%; height: 4px; margin-top: 9px; }
 .dash-empty { padding: 44px 0; text-align: center; color: var(--muted); font-size: 14px; }
 @container (max-width: 790px) {
   .dash-grid { grid-template-columns: 1fr; }
-  .dash-stats button, .dash-grid section { padding: 14px; }
+  .dash-grid section + section { border-left: 0; border-top: 1px solid var(--line); padding: 22px 0 0; }
+  .dash-stats button { flex-direction: column; padding: 12px 2px; }
+  .dash-stats strong { font-size: 19px; }
 }
 @container (max-width: 550px) {
-  .dash-stats { gap: 5px; }
-  .dash-stats button { padding: 11px 0; border-radius: 9px; text-align: center; }
-  .dash-stats span { justify-content: center; font-size: 12px; flex-direction: column; }
-  .dash-stats strong { font-size: 20px; margin-top: 5px; }
+  .dash-stats { margin-bottom: 22px; }
+  .dash-stats span { font-size: 12px; }
+  .dash-stats svg { display: none; }
+  .dash-stats strong { font-size: 17px; }
+  .dash-title { display: grid; }
+  .dash-title p { font-size: 12px; }
   .dash-row time { display: none; }
 }
 .new-task-picker { position: relative; flex: none; }

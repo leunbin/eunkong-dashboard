@@ -1,5 +1,5 @@
-.drawer-shade { position: fixed; inset: 0 0 0 var(--sidebar-width); z-index: 5; display: flex; justify-content: flex-end; background: #2f1c494d; }
-.drawer { width: min(650px, 100%); height: 100%; background: #fcfaff; display: flex; flex-direction: column; box-shadow: -10px 0 40px #31224b24; }
+.drawer-shade { position: fixed; inset: 0 0 0 var(--sidebar-width); z-index: 5; display: flex; justify-content: flex-end; background: var(--scrim); }
+.drawer { width: min(650px, 100%); height: 100%; background: var(--canvas); display: flex; flex-direction: column; box-shadow: -10px 0 40px #31224b24; }
 .drawer-head, .drawer-footer { padding: 14px 22px; }
 .drawer-head { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--line); }
 .drawer-head span, .drawer-footer > div { display: flex; align-items: center; gap: 8px; }
@@ -10,7 +10,7 @@
 .drawer-footer .notice { margin-bottom: 9px; }
 .save-error { color: #873228; }
 .field { display: grid; gap: 7px; margin-bottom: 16px; font-size: 13px; font-weight: 700; }
-.field input, select, .picker > input { background: white; border: 1px solid #ded4eb; border-radius: 8px; padding: 8px 10px; color: inherit; }
+.field input, select, .picker > input { background: white; border: 1px solid var(--control-line); border-radius: 8px; padding: 8px 10px; color: inherit; }
 .field input { font-size: 22px; font-weight: 700; }
 .status-field { max-width: 145px; }
 fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
@@ -23,7 +23,7 @@ fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
 .block-bullet textarea { padding-left: 20px; }
 .block-bullet::before { content: '•'; position: absolute; left: 13px; top: 12px; }
 .block-quote { border-left: 4px solid #9a78c7; }
-.block-callout { background: #f0e9fa; }
+.block-callout { background: var(--accent-soft); }
 .callout-title, .attachment { display: flex; align-items: center; gap: 5px; }
 .callout-title { color: #684999; font-weight: 700; }
 .callout-title svg, .attachment svg { flex: none; }
@@ -57,27 +57,27 @@ fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
 }
 .toast {
   display: flex; align-items: center; gap: 8px; padding: 10px 13px;
-  border: 1px solid var(--line); border-radius: 6px; background: white; color: #33264a;
+  border: 1px solid var(--line); border-radius: 6px; background: white; color: var(--text);
   box-shadow: 0 4px 16px #31224b20; font-size: 13px; line-height: 1.45;
 }
 .toast svg { flex: none; color: #238253; }
 .document-page { min-height: 65dvh; }
 .document-title {
   display: block; width: 100%; padding: 0; margin: 0 0 17px; background: transparent; border: 0; color: inherit;
-  font-size: clamp(29px, 5vw, 44px); line-height: 1.18; font-weight: 750; letter-spacing: -.045em;
+  font-size: clamp(28px, 3vw, 36px); line-height: 1.32; font-weight: 700; letter-spacing: -.045em;
 }
-.document-title::placeholder { color: #847b8e; }
+.document-title::placeholder { color: var(--muted); }
 .document-title:focus, .document-page .block textarea:focus { outline: none; }
 .task-project, .task-properties, .task-properties label { display: flex; align-items: center; gap: 9px; color: var(--muted); font-size: 13px; }
 .task-project { margin-bottom: 14px; }
 .task-project span { flex: none; }
 .task-project strong { overflow-wrap: anywhere; font-weight: 600; color: var(--accent); }
 .task-properties { flex-wrap: wrap; gap: 10px 24px; padding-bottom: 16px; border-bottom: 1px solid var(--line); margin-bottom: 21px; }
-.document-status .work-status { padding: 3px 6px 3px 8px; border-radius: 4px; background: #f1edf4; }
-.document-status select { padding: 3px 1px; border: none; background: transparent; color: #40354b; font-size: 13px; }
+.document-status .work-status { padding: 4px 6px 4px 9px; border-radius: 6px; background: var(--surface); }
+.document-status select { padding: 3px 1px; border: none; background: transparent; color: var(--text); font-size: 13px; }
 .rich-document { position: relative; }
 .rich-editor.ProseMirror {
-  min-height: 165px; padding: 2px 0 12px; color: inherit; font-size: 15px; line-height: 1.72; outline: none;
+  min-height: 165px; padding: 2px 0 12px; color: inherit; font-size: 16px; line-height: 1.75; outline: none;
 }
 .rich-editor:has(> p:only-child > .ProseMirror-trailingBreak:only-child)::before {
   content: attr(data-placeholder); position: absolute; color: var(--muted); pointer-events: none;
@@ -90,7 +90,7 @@ fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
 .rich-editor h3 { font-size: 19px; }
 .rich-editor ul, .rich-editor ol { margin: 7px 0; padding-left: 24px; }
 .rich-editor blockquote { margin: 12px 0; padding: 2px 0 2px 14px; border-left: 3px solid #9a78c7; }
-.rich-editor .rich-callout { position: relative; margin: 12px 0; padding: 11px 14px 9px 39px; border-radius: 6px; background: #f0e9fa; }
+.rich-editor .rich-callout { position: relative; margin: 12px 0; padding: 11px 14px 9px 39px; border-radius: 6px; background: var(--accent-soft); }
 .rich-callout::before { content: 'ⓘ'; position: absolute; left: 14px; top: 11px; color: #6940ad; }
 .rich-callout-title { font-weight: 720; margin-bottom: 2px; }
 .rich-editor .rich-task-list { list-style: none; padding-left: 0; }
@@ -102,11 +102,11 @@ fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
 .rich-code { padding: 9px 12px; }
 .rich-raw { padding: 8px 11px; color: var(--muted); font-size: 13px; }
 .rich-raw summary { cursor: pointer; }
-.rich-raw pre { margin-bottom: 0; color: #33264a; }
+.rich-raw pre { margin-bottom: 0; color: var(--text); }
 .rich-code pre { margin: 6px 0 0; }
 .rich-code pre > code { display: block; min-height: 1.65em; }
 .rich-editor pre, .rich-editor code { font: 13px/1.65 ui-monospace, monospace; }
-.rich-editor p code { background: #f0e9fa; padding: 1px 3px; border-radius: 3px; }
+.rich-editor p code { background: var(--accent-soft); padding: 1px 3px; border-radius: 3px; }
 .rich-code select { font-size: 12px; padding: 3px 6px; }
 .rich-attachment { display: block; margin: 8px 0; padding: 6px 9px; color: #553198; background: #f3edf9; border: 1px solid var(--line); border-radius: 5px; text-align: left; }
 .rich-file-link { display: table; margin: 4px 0; text-underline-offset: 2px; overflow-wrap: anywhere; }

@@ -1,9 +1,9 @@
 .review-start.button { color: var(--accent); gap: 7px; border-radius: 7px; margin-left: auto; }
 .review-dialog {
   width: min(470px, calc(100vw - 28px)); padding: 22px; color: inherit;
-  border: 1px solid var(--line); border-radius: 15px; box-shadow: 0 16px 60px #27144035; font-size: 13px;
+  border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--dialog-shadow); font-size: 13px;
 }
-.review-dialog::backdrop { background: #21133455; }
+.review-dialog::backdrop { background: var(--scrim); }
 .review-dialog header, .review-dialog footer, .review-dialog h2 { display: flex; align-items: center; gap: 8px; }
 .review-dialog header { justify-content: space-between; margin-bottom: 19px; }
 .review-dialog h2 { font-size: 17px; }
@@ -25,7 +25,7 @@
   margin-top: 12px; padding: 0; border: 0; background: transparent;
   color: inherit; font-size: 15px; line-height: 1.72; caret-color: var(--accent);
 }
-.review-notes textarea::placeholder { color: #847b8e; }
+.review-notes textarea::placeholder { color: var(--muted); }
 .review-notes textarea:focus-visible { outline: none; box-shadow: -8px 0 0 -6px #b59bdc; }
 @media (max-width: 550px) {
   .review-start.button { margin-left: 0; }
@@ -42,7 +42,7 @@
 .review-thread a:hover { text-decoration: underline; }
 .review-thread > a { font-weight: 600; }
 .review-thread article { padding: 16px 0; border-bottom: 1px solid var(--line); }
-.review-thread header strong { color: #33264a; font-size: 14px; }
+.review-thread header strong { color: var(--text); font-size: 14px; }
 .review-thread header a { margin-left: auto; color: var(--muted); }
 .review-thread code {
   display: inline-block; max-width: 100%; color: #563a7d; background: #f5f1fa;

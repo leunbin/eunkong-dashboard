@@ -1,18 +1,17 @@
 .preferences { max-width: 790px; margin-inline: auto; }
 .preferences .settings-panel {
-  max-width: none; padding: 22px 24px; border-radius: 14px; margin-bottom: 16px;
-  box-shadow: 0 3px 12px #33204b05;
+  max-width: none; padding: 24px 0 28px; border: 0; border-top: 1px solid var(--line); border-radius: 0;
 }
 .preferences .settings-heading { flex-wrap: wrap; gap: 12px; }
 .preferences .settings-heading > div:nth-child(2) { flex: 1 1 210px; min-width: 0; }
-.preferences .folder-icon { width: 40px; height: 40px; border-radius: 11px; }
+.preferences .folder-icon { width: 40px; height: 40px; border-radius: 8px; }
 .preferences h2 { font-size: 16px; }
 .preferences h3 { margin: 0; font-size: 14px; }
 .preferences p { overflow-wrap: anywhere; }
 .preferences .button { border-radius: 8px; min-height: 36px; text-decoration: none; }
 .preferences .settings-actions, .preferences a.button, .preferences .notice.error { margin-top: 18px; }
 .preferences .settings-actions { margin-bottom: 12px; }
-.sync-badge { background: #f4f2f6; color: var(--muted); border-radius: 16px; font-size: 12px; padding: 5px 10px; }
+.sync-badge { background: var(--surface); color: var(--muted); border-radius: 6px; font-size: 12px; padding: 5px 10px; }
 .sync-badge.connected { color: #12634c; background: #e4f7ee; }
 .sync-row {
   display: flex; justify-content: space-between; align-items: center; gap: 16px;
@@ -26,7 +25,7 @@
 .sync-row input:checked { background: var(--accent); }
 .sync-row input:checked::before { transform: translateX(16px); }
 .sync-row input:disabled { opacity: .5; cursor: default; }
-.sync-preview, .preferences .sync-feedback { margin-top: 16px; background: #f8f5fb; border-radius: 10px; padding: 16px; font-size: 13px; }
+.sync-preview, .preferences .sync-feedback { margin-top: 16px; background: var(--surface); border-radius: 10px; padding: 16px; font-size: 13px; }
 .sync-preview { display: grid; gap: 14px; overflow-wrap: anywhere; }
 .sync-preview .button { justify-self: start; }
 .sync-preview summary { cursor: pointer; }
@@ -39,17 +38,17 @@
 .preferences .sync-note { align-items: flex-start; margin-top: 16px; }
 .sync-note svg { flex: none; margin-top: 2px; }
 @media (max-width: 650px) {
-  .preferences .settings-panel { padding: 16px; }
+  .preferences .settings-panel { padding: 18px 0; }
   .sync-row:has(button) { flex-wrap: wrap; }
   .preferences .settings-actions .button { flex: auto; }
 }
 
 .sync-failure {
   width: min(408px, calc(100vw - 32px)); padding: 22px;
-  border: 1px solid var(--line); border-radius: 14px; color: inherit;
-  box-shadow: 0 14px 48px #24133333;
+  border: 1px solid var(--line); border-radius: 12px; color: inherit;
+  box-shadow: var(--dialog-shadow);
 }
-.sync-failure::backdrop { background: #24193455; }
+.sync-failure::backdrop { background: var(--scrim); }
 .sync-failure h2 { display: flex; align-items: center; gap: 9px; font-size: 17px; }
 .sync-failure h2 svg { color: #ae482c; }
 .sync-failure p { margin: 12px 0 22px; font-size: 14px; line-height: 1.6; color: var(--muted); overflow-wrap: anywhere; }

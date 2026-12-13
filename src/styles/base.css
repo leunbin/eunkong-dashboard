@@ -1,18 +1,50 @@
 :root {
   font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
-  color: #25203a;
-  background: #fdfcfd;
+  color: var(--text);
+  background: var(--canvas);
+  -webkit-font-smoothing: antialiased;
   font-synthesis: none;
-  --canvas: #fdfcfd;
-  --muted: #665d79;
-  --line: #e8e3eb;
-  --accent: #6940ad;
+  --canvas: #fff;
+  --surface: #f7f7f8;
+  --hover: #f1f1f3;
+  --selected: #eae9ef;
+  --text: #25242b;
+  --muted: #686872;
+  --line: #e8e8eb;
+  --control-line: #dcdce1;
+  --accent: #6446a0;
+  --accent-soft: #f2eef9;
+  --action: #302f37;
+  --backlog: #17171a;
+  --todo: #77737e;
+  --doing: #2868c7;
+  --blocked: #c8374b;
+  --done: #238253;
+  --dialog-shadow: 0 12px 44px #1a192324, 0 2px 8px #1a192308;
+  --scrim: #1d1c263d;
   --sidebar-width: 226px;
 }
 * { box-sizing: border-box; }
 body { margin: 0; min-width: 320px; }
 button, input, select, textarea { font: inherit; }
-button { cursor: pointer; }
+button, select { cursor: pointer; }
+button, input, select, textarea, a { -webkit-tap-highlight-color: transparent; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+::selection { color: var(--text); background: #e6def6; }
+:where(time, progress) { font-variant-numeric: tabular-nums; }
+:where(svg.lucide) { stroke-width: 1.75; }
+@media (prefers-reduced-motion: no-preference) {
+  :where(button, a, input, select, summary, .card, .category-row, .work-row) {
+    transition: color .12s, background-color .12s, border-color .12s, box-shadow .12s;
+  }
+}
 button:disabled { cursor: default; opacity: .5; }
-button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
 h1, h2, p { margin: 0; }
+
+:is(.dash-row,.dev-progress) progress {
+  appearance: none; border: 0; border-radius: 4px; background: var(--hover); overflow: hidden;
+}
+:is(.dash-row,.dev-progress) progress::-webkit-progress-bar { background: var(--hover); }
+:is(.dash-row,.dev-progress) progress::-webkit-progress-value { background: var(--accent); border-radius: 4px; }
+:is(.dash-row,.dev-progress) progress::-moz-progress-bar { background: var(--accent); border-radius: 4px; }

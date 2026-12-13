@@ -16,7 +16,7 @@ select option {
   color: inherit; text-align: left; font-size: 13px; font-weight: 400;
 }
 :is(.rich-commands, .command-menu, .rich-file-results, .card-status-menu) button:is(:hover, [aria-selected=true], [aria-checked=true]),
-select option:is(:hover, :checked, :focus-visible) { background: #e9e0ee; }
+select option:is(:hover, :checked, :focus-visible) { background: var(--selected); }
 
 @supports (appearance: base-select) {
   select, select::picker(select), .new-task-picker select.button { appearance: base-select; }
@@ -25,7 +25,7 @@ select option:is(:hover, :checked, :focus-visible) { background: #e9e0ee; }
     box-shadow: 0 7px 22px #31224b23;
     margin-block: 4px; max-height: min(224px, 45dvh); overscroll-behavior: contain;
     width: max-content; min-width: min(210px, 90vw); max-width: min(360px, 90vw);
-    color: #25203a; scrollbar-width: none;
+    color: var(--text); scrollbar-width: none;
   }
   select option { white-space: normal; overflow-wrap: anywhere; cursor: pointer; }
   select option::checkmark, .new-task-picker select::picker-icon { display: none; }

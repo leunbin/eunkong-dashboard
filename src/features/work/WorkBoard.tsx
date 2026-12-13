@@ -69,11 +69,14 @@ export function WorkBoard({
               }}><span className="status-dot" aria-hidden="true" /></button>
             <button type="button" className="card-open" onClick={() => begin(card)} disabled={working}>
               <span><strong>{card.title}</strong>
-                <small>{card.workNumber && <span className="card-number">#{card.workNumber}</span>}<time dateTime={card.startDate} title={card.startDate}>시작 {card.startDate.slice(5).replace('-', '/')}</time></small>
-                {card.dueDate && <small><time dateTime={card.dueDate} title={card.dueDate}
-                  className={card.status !== 'done' && card.dueDate < localDay() ? 'late-date' : ''}>
-                  마감 {card.dueDate.slice(5).replace('-', '/')}
-                </time></small>}</span>
+                <small>
+                  {card.workNumber && <span className="card-number">#{card.workNumber}</span>}
+                  {card.dueDate && <time dateTime={card.dueDate} title={card.dueDate}
+                    className={card.status !== 'done' && card.dueDate < localDay() ? 'late-date' : ''}>
+                    마감 {card.dueDate.slice(5).replace('-', '/')}
+                  </time>}
+                </small>
+                <small><time dateTime={card.startDate} title={card.startDate}>시작 {card.startDate.slice(5).replace('-', '/')}</time></small></span>
               <GripVertical size={16} className="grip" aria-hidden="true" />
             </button>
           </article>)}

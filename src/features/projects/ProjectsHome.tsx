@@ -25,8 +25,7 @@ export function ProjectsHome({
 }: Props) {
   return <div className="dashboard">
     <div className="page-heading">
-      <div><p>{new Date().toLocaleDateString('ko-KR', { month: 'long', day: 'numeric', weekday: 'long' })}</p>
-        <h1>홈</h1></div>
+      <div className="dash-title"><h1>홈</h1><p>{new Date().toLocaleDateString('ko-KR', { month: 'long', day: 'numeric', weekday: 'long' })}</p></div>
       {rootVault && <button className="button" disabled={working} onClick={() => {
         setSidebarOpen(true)
         startCategory()
@@ -65,6 +64,7 @@ function Overview({ root, categories, working, openProject }: Pick<Props, 'categ
   const [failed, setFailed] = useState(false)
   const [retry, setRetry] = useState(0)
   const [scope, setScope] = useState<string>()
+  const [order, setOrder] = useState('최근 수정순')
   const [filter, setFilter] = useState<Status>()
   const [query, setQuery] = useState('')
   const [limit, setLimit] = useState(10)
@@ -92,7 +92,11 @@ function Overview({ root, categories, working, openProject }: Pick<Props, 'categ
   const tasks = selected ? selected.tasks : projects.flatMap(project => project.tasks)
   const matches = tasks.filter(task => (!filter || task.status === filter) &&
     [task.title, task.name, task.number ? '#' + task.number : ''].some(value => value.toLowerCase().includes(query.trim().toLowerCase())))
-    .sort((a, b) => Date.parse(b.updated) - Date.parse(a.updated))
+    .sort((a, b) => {
+      if (order === '제목순') return a.title.localeCompare(b.title, 'ko', { numeric: true })
+      if (order === '프로젝트순' && a.name !== b.name) return a.name.localeCompare(b.name, 'ko')
+      return Date.parse(b.updated) - Date.parse(a.updated)
+    })
 
   return <>
     {!!unreadable && <p className="notice error" role="alert">읽을 수 없는 파일 {unreadable}개를 제외했어요.</p>}
@@ -130,12 +134,12 @@ function Overview({ root, categories, working, openProject }: Pick<Props, 'categ
             <ChevronDown size={15} aria-hidden="true" />
           </span>}
     </div>
-    <div className="dash-stats">
+    <div className="dash-stats" role="group" aria-label="업무 상태 필터">
       {statuses.map(status => {
         const Icon = icons[status]
         return <button key={status} data-state={status} aria-pressed={filter === status}
           onClick={() => { setFilter(filter === status ? undefined : status); setLimit(10) }}>
-          <span><Icon size={16}/>{statusLabels[status]}</span>
+          <span><Icon size={15} aria-hidden="true"/>{statusLabels[status]}</span>
           <strong>{tasks.filter(task => task.status === status).length}</strong>
         </button>
       })}
@@ -143,7 +147,9 @@ function Overview({ root, categories, working, openProject }: Pick<Props, 'categ
     <div className="dash-grid">
       <section>
         <header><h2>{filter ? statusLabels[filter] : '전체 업무'} <small>{matches.length}</small></h2>
-          <span>최근 수정순</span></header>
+          <select aria-label="업무 정렬" value={order} onChange={e => setOrder(e.target.value)}>
+            <option>최근 수정순</option><option>프로젝트순</option><option>제목순</option>
+          </select></header>
         <label className="dash-search"><Search size={16}/><input type="search" aria-label="업무 검색"
           placeholder="업무 제목, 번호, 프로젝트 검색" value={query} onChange={event => { setQuery(event.target.value); setLimit(10) }}/></label>
         {matches.slice(0, limit).map(task => <a key={task.href} className="dash-row" href={task.href}>
