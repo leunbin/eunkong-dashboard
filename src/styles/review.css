@@ -80,3 +80,8 @@
 .link-results span { flex: 1; min-width: 0; }
 .link-dialog footer { border-top: 1px solid var(--line); padding-top: 12px; }
 .link-dialog footer .danger { margin-right: auto; }
+.review-template[open] { display: grid; gap: 10px; }
+.issue-connection .review-template label { display: grid; gap: 6px; }
+.review-template button { justify-self: start; }
+.review-template [role=alert] { color: var(--blocked); }
+.review-dialog a { overflow-wrap: anywhere; color: var(--accent); }

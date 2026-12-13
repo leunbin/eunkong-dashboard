@@ -1,3 +1,5 @@
+import { readFile } from 'node:fs/promises'
+import { strFromU8, unzipSync } from 'fflate'
 import { expect, test } from '@playwright/test'
 
 test('프로젝트 이슈 양방향 생성과 링크 보존', async ({ page }) => {
@@ -143,6 +145,19 @@ test('프로젝트 이슈 양방향 생성과 링크 보존', async ({ page }) =
   await expect(check).toBeEnabled()
   expect(posted).toHaveLength(2)
   await expect(page.getByLabel('GitHub 저장소')).toHaveValue(repo)
+  await page.locator('.review-template summary').click()
+  const chat = 'https://chatgpt.com/c/review-test'
+  const chatInput = page.getByLabel('리뷰용 ChatGPT 대화 주소')
+  await chatInput.fill('https://chatgpt.com/share/invalid')
+  const save = page.getByRole('button', { name: '연결 설정 저장' })
+  await expect(save).toBeDisabled()
+  await chatInput.fill(chat + '?test=1')
+  const download = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Chrome 확장 다운로드' }).click()
+  const files = unzipSync(await readFile(await (await download).path()))
+  expect(JSON.parse(strFromU8(files['manifest.json'])).host_permissions).toEqual(['https://chatgpt.com/*'])
+  await save.click()
+  await expect(check).toBeEnabled()
   await close.click()
   await page.getByRole('button', { name: '새 업무', exact: true }).click()
   await page.getByLabel('업무 제목').fill('수동 연결')
@@ -157,6 +172,45 @@ test('프로젝트 이슈 양방향 생성과 링크 보존', async ({ page }) =
   await button('#42 연결').click()
   await button('리뷰 요청하기').click()
   await expect(pr).toHaveValue(address)
+  await expect(page.locator('.review-dialog a')).toHaveAttribute('href', chat)
+  await button('ChatGPT로 전송').click()
+  await expect(page.getByText(/확장 프로그램이 연결되지/)).toBeVisible()
+  await button('리뷰 요청 닫기').click()
+
+  // Exercise the downloaded scripts against an intercepted chat page, without any real posts.
+  const mock = await page.context().newPage()
+  await mock.goto(chat)
+  await mock.setContent(`<div data-message-author-role="user">이전 요청</div>
+    <div id="prompt-textarea" contenteditable="true"></div>
+    <button data-testid="send-button">Send</button>`)
+  await mock.addScriptTag({ content: `
+    document.querySelector('button').onclick = () => {
+      const message = document.createElement('div')
+      message.dataset.messageAuthorRole = 'user'
+      message.innerText = document.querySelector('#prompt-textarea').innerText
+      document.body.append(message)
+    }
+    const chromeMock = { runtime: { onMessage: { addListener(fn) { window.listener = fn } } },
+      tabs: { create: () => ({id: 1}), get: () => ({status:'complete', url:location.href}) },
+      scripting: { executeScript: async ({func, args}) => [{result: await func(...args)}] } }
+    ;((chrome) => { ${strFromU8(files['worker.js'])} })(chromeMock)
+  ` })
+  const origin = new URL(page.url()).origin
+  const request = (data: object) => mock.evaluate(({data, origin}) =>
+    new Promise(resolve => (window as any).listener(data, {origin, frameId:0, tab:{}}, resolve)), {data, origin})
+  await page.exposeFunction('extensionRequest', request)
+  await page.addScriptTag({ content: `((chrome) => { ${strFromU8(files['bridge.js'])} })({runtime:{sendMessage:window.extensionRequest}})` })
+  await page.bringToFront()
+  await button('리뷰 요청하기').click()
+  await button('ChatGPT로 전송').click()
+  await expect(page.getByText(/대화에 요청문이 표시/)).toBeVisible()
+  await expect(mock.locator('[data-message-author-role]').last()).toContainText(address)
+  await mock.locator('#prompt-textarea').fill('작성 중')
+  expect(await request({url: chat, text: prompt})).toBe('blocked')
+  expect(await request({url: chat + '-other', text: prompt})).toBe('blocked')
+  await expect(mock.locator('#prompt-textarea')).toHaveText('작성 중')
+  await expect(mock.locator('[data-message-author-role]')).toHaveCount(2)
+  await mock.close()
   await button('리뷰 요청 닫기').click()
   await page.locator('.review-notes summary').click()
   await expect(history.getByText(review)).toBeVisible()
