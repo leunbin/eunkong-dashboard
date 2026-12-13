@@ -17,7 +17,9 @@ const feedback = {
   blocked: '자동 전송을 중단했어요. 로그인 상태, 대화 주소와 작성 중인 내용을 확인하세요.',
   connection: '대화 탭에 확장이 연결되지 않았어요. 확장 버전과 chatgpt.com 사이트 접근 권한을 확인하세요.',
   redirect: '열린 대화가 설정된 주소와 달라 전송을 중단했어요. 대화 주소를 다시 확인하세요.',
-  composer: '기존 대화나 입력창을 찾지 못했어요. 로그인과 대화 로딩 상태를 확인하세요.',
+  composer: 'ChatGPT 입력창을 찾지 못했어요. 로그인과 대화의 입력 가능 여부를 확인하세요.',
+  history: '입력창은 찾았지만 기존 메시지를 확인하지 못해 전송을 중단했어요.',
+  focus: 'ChatGPT 입력창을 활성화하지 못했어요. 열린 창이나 팝업을 확인하세요.',
   draft: '작성 중인 내용이나 진행 중인 응답이 있어 전송하지 않았어요.',
   input: '입력창의 내용이 요청문과 일치하는지 확인할 수 없어 전송하지 않았어요.',
   button: '요청문을 입력했지만 전송 버튼이 활성화되지 않았어요. 대화에서 직접 확인하세요.',
@@ -41,7 +43,7 @@ export function ReviewRequest({ card, binding, linkPR, close }: Props) {
       if (event.source !== window || event.origin !== location.origin || event.data?.type !== 'projectdesk-review' ||
           event.data.id !== requestId) return
       const status = event.data.status
-      setResult(['sent', 'blocked', 'connection', 'redirect', 'composer', 'draft', 'input', 'button'].includes(status) ? status : 'unknown')
+      setResult(['sent', 'blocked', 'connection', 'redirect', 'composer', 'history', 'focus', 'draft', 'input', 'button'].includes(status) ? status : 'unknown')
     }
     window.addEventListener('message', receive)
     const timer = window.setTimeout(() => setResult('unknown'), 50000)

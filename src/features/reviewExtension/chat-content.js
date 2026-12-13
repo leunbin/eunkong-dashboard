@@ -3,26 +3,35 @@ async function submitReview(url, text) {
   const wait = () => new Promise(resolve => setTimeout(resolve, 200))
   const sameChat = () => location.origin + location.pathname.replace(/\/$/, '') === url
   const messages = () => document.querySelectorAll('[data-message-author-role="user"], [data-turn="user"]')
+  const hasHistory = () => messages().length > 0 || !!document.querySelector(
+    'main [data-testid^="conversation-turn-"], main [data-message-author-role="assistant"], main [data-turn="assistant"]')
   const normalize = value => value.replace(/\s+/g, ' ').trim()
-  const visible = selector => Array.from(document.querySelectorAll(selector)).find(el => el.getClientRects().length)
-  const composer = () => visible('#prompt-textarea[contenteditable="true"], textarea#prompt-textarea:not(:disabled), form [contenteditable="true"].ProseMirror, textarea[name="prompt-textarea"]:not(:disabled)')
+  const visible = selector => Array.from(document.querySelectorAll(selector)).find(el =>
+    el.getClientRects().length && getComputedStyle(el).visibility === 'visible' && !el.closest('[inert], [aria-hidden="true"]'))
+  const composer = () => visible([
+    '#prompt-textarea:is([contenteditable="true"], [contenteditable="plaintext-only"])',
+    ':is(form, #thread-bottom, [data-testid="composer"]) .ProseMirror[contenteditable="true"]',
+    'main .ProseMirror[contenteditable="true"][role="textbox"]:not(article *)',
+  ].join(',')) ?? visible('textarea:is(#prompt-textarea, [name="prompt-textarea"]):not(:disabled, :read-only)')
   const busy = () => visible('[data-testid="stop-button"], [data-testid="remove-attachment-button"]')
   const read = input => input instanceof HTMLTextAreaElement ? input.value : input.innerText
   for (let i = 0; i < 90; i++) {
     if (!sameChat()) return 'redirect'
     const input = composer()
-    if (!input || !messages().length || document.readyState === 'loading') {
+    if (!input || !hasHistory() || document.readyState === 'loading') {
       await wait()
       continue
     }
     // Let the app restore saved drafts and finish mounting its editor.
     await wait()
     await wait()
-    if (composer() !== input) continue
+    if (composer() !== input || !hasHistory()) continue
     if (!sameChat()) return 'redirect'
     if (busy() || normalize(read(input))) return 'draft'
     input.focus()
-    if (document.activeElement !== input || composer() !== input || !sameChat() || normalize(read(input))) return 'input'
+    if (document.activeElement !== input || composer() !== input) continue
+    if (!sameChat()) return 'redirect'
+    if (normalize(read(input)) || busy()) return 'draft'
     if (input instanceof HTMLTextAreaElement) {
       const setter = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set
       setter.call(input, text)
@@ -32,7 +41,8 @@ async function submitReview(url, text) {
       const data = new DataTransfer()
       data.setData('text/plain', text)
       const unhandled = input.dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }))
-      if (unhandled && !normalize(read(input)) && sameChat() && document.activeElement === input)
+      if (!unhandled) await wait()
+      if (!normalize(read(input)) && sameChat() && composer() === input && document.activeElement === input && !busy())
         document.execCommand('insertText', false, text)
     }
     for (let j = 0; j < 25; j++) {
@@ -52,7 +62,7 @@ async function submitReview(url, text) {
     }
     return 'button'
   }
-  return 'composer'
+  return !composer() ? 'composer' : !hasHistory() ? 'history' : 'focus'
 }
 
 chrome.runtime.onMessage.addListener((request, sender, respond) => {
@@ -62,6 +72,11 @@ chrome.runtime.onMessage.addListener((request, sender, respond) => {
     return
   }
   if (request.type !== 'review') return
-  submitReview(request.url, request.text).then(respond, () => respond('unknown'))
+  // Never log the destination or review text.
+  console.info('[ProjectDesk] 리뷰 요청 수신', chrome.runtime.getManifest().version)
+  submitReview(request.url, request.text).catch(() => 'unknown').then(status => {
+    console.info('[ProjectDesk] 리뷰 전송 결과', status)
+    respond(status)
+  })
   return true
 })

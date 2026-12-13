@@ -8,7 +8,7 @@ export function downloadExtension() {
   const manifest = {
     manifest_version: 3,
     name: 'ProjectDesk 리뷰 전송',
-    version: '1.1.0',
+    version: '1.1.1',
     background: { service_worker: 'worker.js' },
     content_scripts: [
       { matches: [location.protocol + '//' + location.hostname + '/*'], js: ['bridge.js'] },

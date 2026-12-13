@@ -94,4 +94,4 @@ Vercel에서 저장소를 가져오고, 프로젝트 루트를 이 디렉터리�
 
 확장은 대시보드의 전송 버튼 클릭을 감지하고 새로 연 chatgpt.com 탭에서 입력창과 전송 버튼을 조작합니다. ChatGPT 화면 변경, 로그인 만료, 기존 초안 등으로 자동 전송이 중단될 수 있습니다. 이때 대화의 마지막 메시지와 입력창을 확인한 뒤 필요한 경우 **복사하고 ChatGPT 열기**를 사용하세요. 자동 재전송은 하지 않습니다. 대화 주소를 비우고 저장하면 복사 방식으로 돌아갑니다.
 
-확장 1.1.0 업데이트 시 기존 압축 해제 폴더의 파일을 새 ZIP 내용으로 교체하고 `chrome://extensions`에서 ProjectDesk 리뷰 전송의 새로고침 버튼을 누르세요. 버전과 chatgpt.com 접근 권한을 확인하고 대시보드 탭도 새로고침하세요. 확장 통합 테스트는 `npx playwright install chromium --no-shell`로 설치한 테스트용 Chromium에서 실행합니다.
+확장 1.1.1 업데이트 시 기존 압축 해제 폴더의 파일을 새 ZIP 내용으로 교체하고 `chrome://extensions`에서 ProjectDesk 리뷰 전송의 새로고침 버튼을 누르세요. 버전과 chatgpt.com 접근 권한을 확인하고 대시보드 탭도 새로고침하세요. 확장 통합 테스트는 `npx playwright install chromium --no-shell`로 설치한 테스트용 Chromium에서 실행합니다.

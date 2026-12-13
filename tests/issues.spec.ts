@@ -156,7 +156,7 @@ test('프로젝트 이슈 양방향 생성과 링크 보존', async ({ page }, t
   const download = page.waitForEvent('download')
   await page.getByRole('button', { name: 'Chrome 확장 다운로드' }).click()
   const files = unzipSync(await readFile(await (await download).path()))
-  expect(JSON.parse(strFromU8(files['manifest.json'])).version).toBe('1.1.0')
+  expect(JSON.parse(strFromU8(files['manifest.json'])).version).toBe('1.1.1')
   await save.click()
   await expect(check).toBeEnabled()
   await close.click()
@@ -195,17 +195,19 @@ test('프로젝트 이슈 양방향 생성과 링크 보존', async ({ page }, t
     context.on('console', msg => { if (/Content Security Policy/i.test(msg.text())) errors.push(msg.text()) })
     let draft = ''
     let redirect = false
+    let alternate = false
     await context.route('**/*', route => {
       const url = route.request().url()
       if (url === origin + '/') return route.fulfill({ contentType: 'text/html', body: '<button>전송</button>' })
       if (url === chat && redirect) return route.fulfill({ status: 302, headers: { location: chat + '-other' } })
       if (url === chat || url === chat + '-other') return route.fulfill({
         contentType: 'text/html; charset=utf-8', headers: { 'Content-Security-Policy': policy },
-        body: `<div data-turn="user">이전 요청</div><textarea id="prompt-textarea" hidden></textarea>
-          <form><div class="ProseMirror" contenteditable="true">${draft}</div></form>
+        body: `<main>${alternate ? '<article data-testid="conversation-turn-1">이전 요청</article>' : '<div data-turn="user">이전 요청</div>'}<textarea id="prompt-textarea" hidden></textarea>
+          <div id="thread-bottom"><div class="ProseMirror" contenteditable="true">${draft}</div></div></main>
           <button data-testid="send-button">Send</button><script src="/fixture.js"></script>`,
       })
       if (url === 'https://chatgpt.com/fixture.js') return route.fulfill({ contentType: 'application/javascript', body: `
+        document.addEventListener('paste', event => event.preventDefault())
         document.querySelector('button').onclick = () => {
           const message = document.createElement('div')
           message.dataset.turn = 'user'
@@ -225,6 +227,7 @@ test('프로젝트 이슈 양방향 생성과 링크 보존', async ({ page }, t
     }, {chat, text})
     const send = dashboard.getByRole('button')
     async function submit(status: string) {
+      await send.evaluate(el => el.removeAttribute('data-result'))
       await dashboard.bringToFront()
       const opened = context.waitForEvent('page', { timeout: 4500 })
       await send.click()
@@ -235,6 +238,8 @@ test('프로젝트 이슈 양방향 생성과 링크 보존', async ({ page }, t
     const sent = await submit('sent')
     await expect(sent.locator('[data-turn=user]')).toHaveCount(2)
     await expect(sent.locator('[data-turn=user]').last()).toContainText(address)
+    alternate = true
+    await expect((await submit('sent')).locator('[data-turn=user]')).toContainText(address)
     draft = '작성 중'
     await expect((await submit('draft')).locator('.ProseMirror')).toHaveText(draft)
     redirect = true
