@@ -3,7 +3,7 @@ import { strFromU8, unzipSync } from 'fflate'
 import { chromium, expect, test } from '@playwright/test'
 
 test('프로젝트 이슈 양방향 생성과 링크 보존', async ({ page }, testInfo) => {
-  test.setTimeout(60000)
+  test.setTimeout(90000)
   const repo = 'leunbin/daily-coding-test'
   const url = 'https://github.com/' + repo + '/issues/'
   const items = [{ number: 18, title: '지난 문제', createdAt: '2026-12-01T01:00:00Z' }]
@@ -156,9 +156,9 @@ test('프로젝트 이슈 양방향 생성과 링크 보존', async ({ page }, t
   const download = page.waitForEvent('download')
   await page.getByRole('button', { name: 'Chrome 확장 다운로드' }).click()
   const archive = await download
-  expect(archive.suggestedFilename()).toBe('projectdesk-review-1.1.2.zip')
+  expect(archive.suggestedFilename()).toBe('projectdesk-review-1.1.3.zip')
   const files = unzipSync(await readFile(await archive.path()))
-  expect(JSON.parse(strFromU8(files['manifest.json'])).version).toBe('1.1.2')
+  expect(JSON.parse(strFromU8(files['manifest.json'])).version).toBe('1.1.3')
   await save.click()
   await expect(check).toBeEnabled()
   await close.click()
@@ -197,6 +197,7 @@ test('프로젝트 이슈 양방향 생성과 링크 보존', async ({ page }, t
     context.on('console', msg => { if (/Content Security Policy/i.test(msg.text())) errors.push(msg.text()) })
     let draft = ''
     let redirect = false
+    let control = '<button data-testid="send-button">Send</button>'
     let alternate = false
     let wrongSelection = false
     await context.route('**/*', route => {
@@ -207,18 +208,20 @@ test('프로젝트 이슈 양방향 생성과 링크 보존', async ({ page }, t
         contentType: 'text/html; charset=utf-8', headers: { 'Content-Security-Policy': policy },
         body: `<nav>${wrongSelection ? '<a aria-current="page" href="/c/other">다른 대화</a>' : ''}</nav>
           <main>${alternate ? '' : '<div data-turn="user">이전 요청</div>'}<textarea id="prompt-textarea" hidden></textarea>
-          <div id="thread-bottom"><div class="ProseMirror" contenteditable="true">${draft}</div></div></main>
-          <button data-testid="send-button">Send</button><script src="/fixture.js"></script>`,
+          <div id="thread-bottom"><div class="ProseMirror" contenteditable="true">${draft}</div>${control}</div></main>
+          <script src="/fixture.js"></script>`,
       })
       if (url === 'https://chatgpt.com/fixture.js') return route.fulfill({ contentType: 'application/javascript', body: `
         document.addEventListener('paste', event => event.preventDefault())
-        document.querySelector('button').onclick = () => {
+        function post() {
           const message = document.createElement('div')
           if (document.querySelector('[data-turn]')) message.dataset.turn = 'user'
           message.className = 'posted'
           message.innerText = document.querySelector('.ProseMirror').innerText
           document.body.append(message)
         }
+        document.querySelector('button')?.addEventListener('click', post)
+        document.addEventListener('keydown', e => { if (e.key === 'Enter') post() })
       ` })
       return route.abort()
     })
@@ -237,16 +240,23 @@ test('프로젝트 이슈 양방향 생성과 링크 보존', async ({ page }, t
       const opened = context.waitForEvent('page', { timeout: 4500 })
       await send.click()
       const tab = await opened
-      await expect(send).toHaveAttribute('data-result', status, { timeout: 6500 })
+      await expect(send).toHaveAttribute('data-result', status, { timeout: 9500 })
       return tab
     }
     const sent = await submit('sent')
     await expect(sent.locator('[data-turn=user]')).toHaveCount(2)
     await expect(sent.locator('[data-turn=user]').last()).toContainText(address)
+    control = '<button id="composer-submit-button" aria-label="전송">↑</button>'
     alternate = true
     const empty = await submit('sent')
     await expect(empty.locator('.posted')).toHaveCount(1)
     await expect(empty.locator('.posted')).toContainText(address)
+    control = '<button aria-label="메시지 전송">↑</button>'
+    await expect((await submit('sent')).locator('.posted')).toHaveCount(1)
+    control = ''
+    await expect((await submit('sent')).locator('.posted')).toHaveCount(1)
+    control = '<button aria-label="메시지 전송" disabled>↑</button>'
+    await expect((await submit('button')).locator('.posted')).toHaveCount(0)
     wrongSelection = true
     await expect((await submit('redirect')).locator('.ProseMirror')).toBeEmpty()
     wrongSelection = false

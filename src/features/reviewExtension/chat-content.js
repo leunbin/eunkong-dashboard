@@ -8,8 +8,9 @@ async function submitReview(url, text) {
     return !selected || new URL(selected.href).pathname.replace(/\/$/, '') === location.pathname.replace(/\/$/, '')
   }
   const normalize = value => value.replace(/\s+/g, ' ').trim()
-  const visible = selector => Array.from(document.querySelectorAll(selector)).find(el =>
-    el.getClientRects().length && getComputedStyle(el).visibility === 'visible' && !el.closest('[inert], [aria-hidden="true"]'))
+  const isVisible = el =>
+    el.getClientRects().length && getComputedStyle(el).visibility === 'visible' && !el.closest('[inert], [aria-hidden="true"]')
+  const visible = selector => Array.from(document.querySelectorAll(selector)).find(isVisible)
   const composer = () => visible([
     '#prompt-textarea:is([contenteditable="true"], [contenteditable="plaintext-only"])',
     ':is(form, #thread-bottom, [data-testid="composer"]) .ProseMirror[contenteditable="true"]',
@@ -19,6 +20,21 @@ async function submitReview(url, text) {
     visible('main [role="alert"]')?.innerText.trim()
   const busy = () => visible('[data-testid="stop-button"], [data-testid="remove-attachment-button"]')
   const read = input => input instanceof HTMLTextAreaElement ? input.value : input.innerText
+  function sendControl(input) {
+    const root = input.closest('form, [data-testid="composer"], #thread-bottom') ?? input.parentElement
+    const candidates = new Set([
+      ...root.querySelectorAll('button, [role="button"]'),
+      ...document.querySelectorAll('[data-testid="send-button"], #composer-submit-button'),
+    ])
+    for (const button of candidates) {
+      if (!isVisible(button) || button.closest('article, [role="menu"]')) continue
+      const label = [button.getAttribute('aria-label'), button.title, button.innerText, button.dataset.testid].join(' ')
+      if (/voice|dictat|record|stop|cancel|microphone|음성|녹음|중지|취소|마이크|받아쓰기/i.test(label)) continue
+      if (button.dataset.testid === 'send-button' || button.id === 'composer-submit-button' ||
+          /^(?:(?:메시지|프롬프트|질문|요청|채팅)\s*)?(?:전송(?:하기)?|보내기)|^send\b/i.test(label.trim()) ||
+          (button.matches('button[type="submit"]') && button.form?.contains(input) && !label.trim())) return button
+    }
+  }
   // Verify a newly rendered copy of the request without relying on ChatGPT's turn attributes.
   async function sendOnce(send, input) {
     const added = new Set()
@@ -32,7 +48,14 @@ async function submitReview(url, text) {
     })
     observer.observe(document.body, { childList: true, subtree: true })
     try {
-      send.click()
+      if (send) {
+        send.click()
+      } else {
+        // One keyboard attempt only when no send control was identified.
+        input.dispatchEvent(new KeyboardEvent('keydown', {
+          key: 'Enter', code: 'Enter', keyCode: 13, which: 13, bubbles: true, cancelable: true,
+        }))
+      }
       for (let k = 0; k < 25; k++) {
         await wait()
         if (!sameChat()) break
@@ -89,11 +112,17 @@ async function submitReview(url, text) {
       await wait()
       if (!sameChat()) return 'redirect'
       if (unavailable() || busy() || composer() !== input || normalize(read(input)) !== normalize(text)) return 'input'
-      const send = visible('button[data-testid="send-button"], button#composer-submit-button[aria-label*="Send"], button#composer-submit-button[aria-label*="보내기"]')
-      if (!send || send.disabled || send.getAttribute('aria-disabled') === 'true') continue
-      return sendOnce(send, input)
+      const send = sendControl(input)
+      if (send) {
+        if (send.matches(':disabled, [aria-disabled="true"]')) {
+          if (j === 24) return 'button'
+          continue
+        }
+        return sendOnce(send, input)
+      }
     }
-    return 'button'
+    if (document.activeElement !== input) return 'missingButton'
+    return sendOnce(null, input)
   }
   return !composer() ? 'composer' : 'focus'
 }

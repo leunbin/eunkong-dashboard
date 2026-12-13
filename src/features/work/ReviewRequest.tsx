@@ -22,7 +22,8 @@ const feedback = {
   focus: 'ChatGPT 입력창을 활성화하지 못했어요. 열린 창이나 팝업을 확인하세요.',
   draft: '작성 중인 내용이나 진행 중인 응답이 있어 전송하지 않았어요.',
   input: '입력창의 내용이 요청문과 일치하는지 확인할 수 없어 전송하지 않았어요.',
-  button: '요청문을 입력했지만 전송 버튼이 활성화되지 않았어요. 대화에서 직접 확인하세요.',
+  button: '전송 버튼이 비활성화돼 있어 요청문을 입력한 상태로 두었어요.',
+  missingButton: '전송 버튼을 찾지 못했고 입력창에서 포커스가 벗어났어요. 대화에서 요청문을 확인하세요.',
   unknown: '전송 여부를 확인하지 못했어요. 중복 전송을 피하려면 먼저 대화를 확인하세요.',
 }
 
@@ -43,7 +44,7 @@ export function ReviewRequest({ card, binding, linkPR, close }: Props) {
       if (event.source !== window || event.origin !== location.origin || event.data?.type !== 'projectdesk-review' ||
           event.data.id !== requestId) return
       const status = event.data.status
-      setResult(['sent', 'blocked', 'connection', 'redirect', 'composer', 'history', 'focus', 'draft', 'input', 'button'].includes(status) ? status : 'unknown')
+      setResult(['sent', 'blocked', 'connection', 'redirect', 'composer', 'history', 'focus', 'draft', 'input', 'button', 'missingButton'].includes(status) ? status : 'unknown')
     }
     window.addEventListener('message', receive)
     const timer = window.setTimeout(() => setResult('unknown'), 50000)
