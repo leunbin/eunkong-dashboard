@@ -1,5 +1,6 @@
 import { strToU8, zipSync } from 'fflate'
 import bridge from './bridge.js?raw'
+import content from './chat-content.js?raw'
 import worker from './worker.js?raw'
 
 export function downloadExtension() {
@@ -7,15 +8,17 @@ export function downloadExtension() {
   const manifest = {
     manifest_version: 3,
     name: 'ProjectDesk 리뷰 전송',
-    version: '1.0.0',
-    permissions: ['scripting'],
-    host_permissions: ['https://chatgpt.com/*'],
+    version: '1.1.0',
     background: { service_worker: 'worker.js' },
-    content_scripts: [{ matches: [location.protocol + '//' + location.hostname + '/*'], js: ['bridge.js'] }],
+    content_scripts: [
+      { matches: [location.protocol + '//' + location.hostname + '/*'], js: ['bridge.js'] },
+      { matches: ['https://chatgpt.com/c/*', 'https://chatgpt.com/g/*/c/*'], js: ['chat-content.js'], run_at: 'document_start' },
+    ],
   }
   const zip = zipSync({
     'manifest.json': strToU8(JSON.stringify(manifest, null, 2)),
     'bridge.js': strToU8(origin + bridge),
+    'chat-content.js': strToU8(content),
     'worker.js': strToU8(origin + worker),
   })
   const link = document.createElement('a')

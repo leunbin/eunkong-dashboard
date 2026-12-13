@@ -1,8 +1,9 @@
-import { readFile } from 'node:fs/promises'
+import { readFile, mkdir, writeFile } from 'node:fs/promises'
 import { strFromU8, unzipSync } from 'fflate'
-import { expect, test } from '@playwright/test'
+import { chromium, expect, test } from '@playwright/test'
 
-test('프로젝트 이슈 양방향 생성과 링크 보존', async ({ page }) => {
+test('프로젝트 이슈 양방향 생성과 링크 보존', async ({ page }, testInfo) => {
+  test.setTimeout(60000)
   const repo = 'leunbin/daily-coding-test'
   const url = 'https://github.com/' + repo + '/issues/'
   const items = [{ number: 18, title: '지난 문제', createdAt: '2026-12-01T01:00:00Z' }]
@@ -155,7 +156,7 @@ test('프로젝트 이슈 양방향 생성과 링크 보존', async ({ page }) =
   const download = page.waitForEvent('download')
   await page.getByRole('button', { name: 'Chrome 확장 다운로드' }).click()
   const files = unzipSync(await readFile(await (await download).path()))
-  expect(JSON.parse(strFromU8(files['manifest.json'])).host_permissions).toEqual(['https://chatgpt.com/*'])
+  expect(JSON.parse(strFromU8(files['manifest.json'])).version).toBe('1.1.0')
   await save.click()
   await expect(check).toBeEnabled()
   await close.click()
@@ -177,41 +178,71 @@ test('프로젝트 이슈 양방향 생성과 링크 보존', async ({ page }) =
   await expect(page.getByText(/확장 프로그램이 연결되지/)).toBeVisible()
   await button('리뷰 요청 닫기').click()
 
-  // Exercise the downloaded scripts against an intercepted chat page, without any real posts.
-  const mock = await page.context().newPage()
-  await mock.goto(chat)
-  await mock.setContent(`<div data-message-author-role="user">이전 요청</div>
-    <div id="prompt-textarea" contenteditable="true"></div>
-    <button data-testid="send-button">Send</button>`)
-  await mock.addScriptTag({ content: `
-    document.querySelector('button').onclick = () => {
-      const message = document.createElement('div')
-      message.dataset.messageAuthorRole = 'user'
-      message.innerText = document.querySelector('#prompt-textarea').innerText
-      document.body.append(message)
-    }
-    const chromeMock = { runtime: { onMessage: { addListener(fn) { window.listener = fn } } },
-      tabs: { create: () => ({id: 1}), get: () => ({status:'complete', url:location.href}) },
-      scripting: { executeScript: async ({func, args}) => [{result: await func(...args)}] } }
-    ;((chrome) => { ${strFromU8(files['worker.js'])} })(chromeMock)
-  ` })
-  const origin = new URL(page.url()).origin
-  const request = (data: object) => mock.evaluate(({data, origin}) =>
-    new Promise(resolve => (window as any).listener(data, {origin, frameId:0, tab:{}}, resolve)), {data, origin})
-  await page.exposeFunction('extensionRequest', request)
-  await page.addScriptTag({ content: `((chrome) => { ${strFromU8(files['bridge.js'])} })({runtime:{sendMessage:window.extensionRequest}})` })
-  await page.bringToFront()
   await button('리뷰 요청하기').click()
-  await button('ChatGPT로 전송').click()
-  await expect(page.getByText(/대화에 요청문이 표시/)).toBeVisible()
-  await expect(mock.locator('[data-message-author-role]').last()).toContainText(address)
-  await mock.locator('#prompt-textarea').fill('작성 중')
-  expect(await request({url: chat, text: prompt})).toBe('blocked')
-  expect(await request({url: chat + '-other', text: prompt})).toBe('blocked')
-  await expect(mock.locator('#prompt-textarea')).toHaveText('작성 중')
-  await expect(mock.locator('[data-message-author-role]')).toHaveCount(2)
-  await mock.close()
+  const text = await page.locator('[data-review-send]').getAttribute('data-prompt')
   await button('리뷰 요청 닫기').click()
+  const origin = new URL(page.url()).origin
+  const folder = testInfo.outputPath('extension')
+  await mkdir(folder, { recursive: true })
+  for (const [name, data] of Object.entries(files)) await writeFile(testInfo.outputPath('extension', name), data)
+  const context = await chromium.launchPersistentContext('', {
+    channel: 'chromium', headless: true,
+    args: ['--disable-extensions-except=' + folder, '--load-extension=' + folder, '--host-resolver-rules=MAP chatgpt.com ~NOTFOUND'],
+  })
+  try {
+    const policy = "script-src 'sha256-1jrO9354XvTqYOM/3p4VL6ADhhgTZ3Lp8RE/yCyqGIc=' 'self' https://cdn.platform.openai.com/assets/dil/ 'unsafe-eval'"
+    const errors: string[] = []
+    context.on('console', msg => { if (/Content Security Policy/i.test(msg.text())) errors.push(msg.text()) })
+    let draft = ''
+    let redirect = false
+    await context.route('**/*', route => {
+      const url = route.request().url()
+      if (url === origin + '/') return route.fulfill({ contentType: 'text/html', body: '<button>전송</button>' })
+      if (url === chat && redirect) return route.fulfill({ status: 302, headers: { location: chat + '-other' } })
+      if (url === chat || url === chat + '-other') return route.fulfill({
+        contentType: 'text/html; charset=utf-8', headers: { 'Content-Security-Policy': policy },
+        body: `<div data-turn="user">이전 요청</div><textarea id="prompt-textarea" hidden></textarea>
+          <form><div class="ProseMirror" contenteditable="true">${draft}</div></form>
+          <button data-testid="send-button">Send</button><script src="/fixture.js"></script>`,
+      })
+      if (url === 'https://chatgpt.com/fixture.js') return route.fulfill({ contentType: 'application/javascript', body: `
+        document.querySelector('button').onclick = () => {
+          const message = document.createElement('div')
+          message.dataset.turn = 'user'
+          message.innerText = document.querySelector('.ProseMirror').innerText
+          document.body.append(message)
+        }
+      ` })
+      return route.abort()
+    })
+    const dashboard = await context.newPage()
+    await dashboard.goto(origin)
+    await dashboard.evaluate(({chat, text}) => {
+      const button = document.querySelector('button')!
+      button.dataset.reviewSend = chat
+      button.dataset.prompt = text!
+      window.addEventListener('message', event => { button.dataset.result = event.data.status })
+    }, {chat, text})
+    const send = dashboard.getByRole('button')
+    async function submit(status: string) {
+      await dashboard.bringToFront()
+      const opened = context.waitForEvent('page', { timeout: 4500 })
+      await send.click()
+      const tab = await opened
+      await expect(send).toHaveAttribute('data-result', status, { timeout: 6500 })
+      return tab
+    }
+    const sent = await submit('sent')
+    await expect(sent.locator('[data-turn=user]')).toHaveCount(2)
+    await expect(sent.locator('[data-turn=user]').last()).toContainText(address)
+    draft = '작성 중'
+    await expect((await submit('draft')).locator('.ProseMirror')).toHaveText(draft)
+    redirect = true
+    await submit('redirect')
+    expect(errors).toEqual([])
+  } finally {
+    await context.close()
+  }
   await page.locator('.review-notes summary').click()
   await expect(history.getByText(review)).toBeVisible()
   await button('관련 PR 변경').click()
