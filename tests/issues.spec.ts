@@ -156,7 +156,7 @@ test('프로젝트 이슈 양방향 생성과 링크 보존', async ({ page }, t
   const download = page.waitForEvent('download')
   await page.getByRole('button', { name: 'Chrome 확장 다운로드' }).click()
   const files = unzipSync(await readFile(await (await download).path()))
-  expect(JSON.parse(strFromU8(files['manifest.json'])).version).toBe('1.1.1')
+  expect(JSON.parse(strFromU8(files['manifest.json'])).version).toBe('1.1.2')
   await save.click()
   await expect(check).toBeEnabled()
   await close.click()
@@ -196,13 +196,15 @@ test('프로젝트 이슈 양방향 생성과 링크 보존', async ({ page }, t
     let draft = ''
     let redirect = false
     let alternate = false
+    let wrongSelection = false
     await context.route('**/*', route => {
       const url = route.request().url()
       if (url === origin + '/') return route.fulfill({ contentType: 'text/html', body: '<button>전송</button>' })
       if (url === chat && redirect) return route.fulfill({ status: 302, headers: { location: chat + '-other' } })
       if (url === chat || url === chat + '-other') return route.fulfill({
         contentType: 'text/html; charset=utf-8', headers: { 'Content-Security-Policy': policy },
-        body: `<main>${alternate ? '<article data-testid="conversation-turn-1">이전 요청</article>' : '<div data-turn="user">이전 요청</div>'}<textarea id="prompt-textarea" hidden></textarea>
+        body: `<nav>${wrongSelection ? '<a aria-current="page" href="/c/other">다른 대화</a>' : ''}</nav>
+          <main>${alternate ? '' : '<div data-turn="user">이전 요청</div>'}<textarea id="prompt-textarea" hidden></textarea>
           <div id="thread-bottom"><div class="ProseMirror" contenteditable="true">${draft}</div></div></main>
           <button data-testid="send-button">Send</button><script src="/fixture.js"></script>`,
       })
@@ -210,7 +212,8 @@ test('프로젝트 이슈 양방향 생성과 링크 보존', async ({ page }, t
         document.addEventListener('paste', event => event.preventDefault())
         document.querySelector('button').onclick = () => {
           const message = document.createElement('div')
-          message.dataset.turn = 'user'
+          if (document.querySelector('[data-turn]')) message.dataset.turn = 'user'
+          message.className = 'posted'
           message.innerText = document.querySelector('.ProseMirror').innerText
           document.body.append(message)
         }
@@ -239,7 +242,12 @@ test('프로젝트 이슈 양방향 생성과 링크 보존', async ({ page }, t
     await expect(sent.locator('[data-turn=user]')).toHaveCount(2)
     await expect(sent.locator('[data-turn=user]').last()).toContainText(address)
     alternate = true
-    await expect((await submit('sent')).locator('[data-turn=user]')).toContainText(address)
+    const empty = await submit('sent')
+    await expect(empty.locator('.posted')).toHaveCount(1)
+    await expect(empty.locator('.posted')).toContainText(address)
+    wrongSelection = true
+    await expect((await submit('redirect')).locator('.ProseMirror')).toBeEmpty()
+    wrongSelection = false
     draft = '작성 중'
     await expect((await submit('draft')).locator('.ProseMirror')).toHaveText(draft)
     redirect = true

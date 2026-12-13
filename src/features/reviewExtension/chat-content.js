@@ -1,10 +1,12 @@
 // The worker addresses only the tab it just opened. Never read requests from the page.
 async function submitReview(url, text) {
   const wait = () => new Promise(resolve => setTimeout(resolve, 200))
-  const sameChat = () => location.origin + location.pathname.replace(/\/$/, '') === url
-  const messages = () => document.querySelectorAll('[data-message-author-role="user"], [data-turn="user"]')
-  const hasHistory = () => messages().length > 0 || !!document.querySelector(
-    'main [data-testid^="conversation-turn-"], main [data-message-author-role="assistant"], main [data-turn="assistant"]')
+  const sameChat = () => {
+    if (location.origin + location.pathname.replace(/\/$/, '') !== url) return false
+    // The sidebar may be collapsed. If it identifies a selected conversation, it must agree.
+    const selected = document.querySelector('nav a[aria-current="page"][href*="/c/"]')
+    return !selected || new URL(selected.href).pathname.replace(/\/$/, '') === location.pathname.replace(/\/$/, '')
+  }
   const normalize = value => value.replace(/\s+/g, ' ').trim()
   const visible = selector => Array.from(document.querySelectorAll(selector)).find(el =>
     el.getClientRects().length && getComputedStyle(el).visibility === 'visible' && !el.closest('[inert], [aria-hidden="true"]'))
@@ -13,20 +15,58 @@ async function submitReview(url, text) {
     ':is(form, #thread-bottom, [data-testid="composer"]) .ProseMirror[contenteditable="true"]',
     'main .ProseMirror[contenteditable="true"][role="textbox"]:not(article *)',
   ].join(',')) ?? visible('textarea:is(#prompt-textarea, [name="prompt-textarea"]):not(:disabled, :read-only)')
+  const unavailable = () => visible('[aria-modal="true"], main[aria-busy="true"]') ||
+    visible('main [role="alert"]')?.innerText.trim()
   const busy = () => visible('[data-testid="stop-button"], [data-testid="remove-attachment-button"]')
   const read = input => input instanceof HTMLTextAreaElement ? input.value : input.innerText
+  // Verify a newly rendered copy of the request without relying on ChatGPT's turn attributes.
+  async function sendOnce(send, input) {
+    const added = new Set()
+    const observer = new MutationObserver(records => {
+      for (const record of records) {
+        for (const node of record.addedNodes) {
+          const element = node instanceof HTMLElement ? node : node.parentElement
+          if (element && !element.closest('form, [contenteditable], textarea, script, style')) added.add(element)
+        }
+      }
+    })
+    observer.observe(document.body, { childList: true, subtree: true })
+    try {
+      send.click()
+      for (let k = 0; k < 25; k++) {
+        await wait()
+        if (!sameChat()) break
+        for (const el of added) {
+          if (!el.isConnected || !el.getClientRects().length || el.contains(input) || el.querySelector('[contenteditable], textarea')) continue
+          if (normalize(el.innerText).includes(normalize(text))) return 'sent'
+        }
+      }
+      return 'unknown'
+    } finally {
+      observer.disconnect()
+    }
+  }
+
+  let stableInput
+  let stableSince = 0
   for (let i = 0; i < 90; i++) {
     if (!sameChat()) return 'redirect'
     const input = composer()
-    if (!input || !hasHistory() || document.readyState === 'loading') {
+    // The exact conversation route and a stable editor are sufficient even when
+    // ChatGPT virtualizes all previous turns. Wait for drafts and redirects.
+    if (!input || document.readyState === 'loading' || unavailable()) {
+      stableInput = undefined
       await wait()
       continue
     }
-    // Let the app restore saved drafts and finish mounting its editor.
-    await wait()
-    await wait()
-    if (composer() !== input || !hasHistory()) continue
-    if (!sameChat()) return 'redirect'
+    if (stableInput !== input) {
+      stableInput = input
+      stableSince = performance.now()
+    }
+    if (performance.now() - stableSince < 1200) {
+      await wait()
+      continue
+    }
     if (busy() || normalize(read(input))) return 'draft'
     input.focus()
     if (document.activeElement !== input || composer() !== input) continue
@@ -48,21 +88,14 @@ async function submitReview(url, text) {
     for (let j = 0; j < 25; j++) {
       await wait()
       if (!sameChat()) return 'redirect'
-      if (busy() || composer() !== input || normalize(read(input)) !== normalize(text)) return 'input'
+      if (unavailable() || busy() || composer() !== input || normalize(read(input)) !== normalize(text)) return 'input'
       const send = visible('button[data-testid="send-button"], button#composer-submit-button[aria-label*="Send"], button#composer-submit-button[aria-label*="보내기"]')
       if (!send || send.disabled || send.getAttribute('aria-disabled') === 'true') continue
-      const previous = new Set(messages())
-      send.click()
-      for (let k = 0; k < 25; k++) {
-        await wait()
-        if (!sameChat()) break
-        if (Array.from(messages()).some(el => !previous.has(el) && normalize(el.innerText) === normalize(text))) return 'sent'
-      }
-      return 'unknown'
+      return sendOnce(send, input)
     }
     return 'button'
   }
-  return !composer() ? 'composer' : !hasHistory() ? 'history' : 'focus'
+  return !composer() ? 'composer' : 'focus'
 }
 
 chrome.runtime.onMessage.addListener((request, sender, respond) => {
