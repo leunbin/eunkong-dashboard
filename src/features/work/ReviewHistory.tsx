@@ -1,7 +1,20 @@
-import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react'
-import { ExternalLink, RefreshCw } from 'lucide-react'
+import MarkdownIt from 'markdown-it'
+import { memo, useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react'
+import { ExternalLink, MessageCircleHeart, RefreshCw } from 'lucide-react'
 import { linkedPR, loadReviews, type ReviewThread } from '../../storage/reviews'
 import type { Draft } from './useWorkDraft'
+
+const markdown = new MarkdownIt({ html: false, breaks: true, linkify: true })
+markdown.disable('image')
+markdown.renderer.rules.link_open = (tokens, index, options, env, renderer) => {
+  tokens[index].attrSet('target', '_blank')
+  tokens[index].attrSet('rel', 'noopener noreferrer')
+  return renderer.renderToken(tokens, index, options)
+}
+
+const ReviewBody = memo(function ReviewBody({ body }: { body: string }) {
+  return <div className="review-body" dangerouslySetInnerHTML={{ __html: markdown.render(body) }}/>
+})
 
 type Props = {
   draft: Draft
@@ -19,7 +32,7 @@ function Thread({ thread }: { thread: ReviewThread }) {
       const kind = entry.id.startsWith('pullrequestreview-') ? '리뷰' : entry.path ? '코드 댓글' : '대화'
       return <article key={entry.id}>
         <header>
-          <strong>@{entry.author}</strong><span>{kind}</span>
+          <strong>@{entry.author}</strong><span><MessageCircleHeart size={14} aria-hidden="true"/>{kind}</span>
           <a href={thread.url + '#' + anchor} target="_blank" rel="noopener noreferrer">
             <time dateTime={entry.time}>{new Date(entry.time).toLocaleString('ko-KR', {
               dateStyle: 'medium', timeStyle: 'short'
@@ -27,7 +40,7 @@ function Thread({ thread }: { thread: ReviewThread }) {
           </a>
         </header>
         {entry.path && <code>{entry.path}{entry.line ? ':' + entry.line : ''}</code>}
-        <p>{entry.body}</p>
+        <ReviewBody body={entry.body}/>
       </article>
     })}
   </section>

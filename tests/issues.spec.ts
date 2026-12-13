@@ -5,7 +5,7 @@ test('프로젝트 이슈 양방향 생성과 링크 보존', async ({ page }) =
   const url = 'https://github.com/' + repo + '/issues/'
   const items = [{ number: 18, title: '지난 문제', createdAt: '2026-12-01T01:00:00Z' }]
   const posted: string[] = []
-  let review = '시간 복잡도를 확인하세요.'
+  let review = '**시간 복잡도**를 확인하세요.\n\n- `long` 사용\n\n```java\nlong sum = 0;\n```\n<img src=x>'
   let failReviews = false
   await page.addInitScript(() => {
     FileSystemHandle.prototype.queryPermission = async () => 'granted'
@@ -85,7 +85,11 @@ test('프로젝트 이슈 양방향 생성과 링크 보존', async ({ page }) =
   const history = page.locator('.review-notes')
   await expect(history.getByText('@reviewer')).toBeVisible()
   await expect(history.getByText('solutions/Main.java:12')).toBeVisible()
-  await expect(history.getByText(review)).toBeVisible()
+  const body = history.locator('.review-body')
+  await expect(body.locator('strong')).toHaveText('시간 복잡도')
+  await expect(body.locator('li code')).toHaveText('long')
+  await expect(body.locator('pre code')).toHaveText('long sum = 0;')
+  await expect(body.locator('img')).toHaveCount(0)
   await expect(history.locator('article a')).toHaveAttribute('href', 'https://github.com/' + repo + '/pull/42#discussion_r11')
   await page.getByLabel('리뷰 기록').fill('오버플로 주의')
   review = '수정된 리뷰입니다.'
