@@ -99,7 +99,7 @@ fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
 .rich-task-item > div { flex: 1; }
 .rich-task-item:has(> input:checked) > div > p:first-child { text-decoration: line-through; color: var(--muted); }
 .rich-code, .rich-raw { margin: 12px 0; border-radius: 6px; background: #f1eef4; }
-.rich-code { padding: 9px 12px; }
+.rich-code { padding: 10px 15px 14px; background: #f8f8fb; border: 1px solid var(--line); border-radius: 10px; }
 .rich-raw { padding: 8px 11px; color: var(--muted); font-size: 13px; }
 .rich-raw summary { cursor: pointer; }
 .rich-raw pre { margin-bottom: 0; color: var(--text); }
@@ -107,7 +107,32 @@ fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
 .rich-code pre > code { display: block; min-height: 1.65em; }
 .rich-editor pre, .rich-editor code { font: 13px/1.65 ui-monospace, monospace; }
 .rich-editor p code { background: var(--accent-soft); padding: 1px 3px; border-radius: 3px; }
-.rich-code select { font-size: 12px; padding: 3px 6px; }
+.rich-code .code-language {
+  display: inline-flex; align-items: center; gap: 8px; margin-left: -6px; padding: 5px 8px;
+  background: transparent; color: var(--muted); border: none; border-radius: 6px;
+  font-size: 12px; font-weight: 500; line-height: 1.4; cursor: pointer;
+}
+.code-language::before { content: '</>'; font: 600 12px monospace; color: var(--accent); }
+.code-language::after { content: ''; width: 5px; height: 5px; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: translateY(-1px) rotate(45deg); }
+.rich-code .code-language:is(:hover, [aria-expanded=true]) { background: #ece9f3; color: var(--accent); }
+.code-language-menu {
+  position: fixed; inset: auto; margin: 0; width: min(220px, calc(100vw - 16px)); padding: 6px;
+  background: var(--canvas); color: var(--text); border: 1px solid var(--line); border-radius: 12px;
+  box-shadow: var(--dialog-shadow); overflow: hidden; flex-direction: column; gap: 5px;
+}
+.code-language-menu:popover-open { display: flex; }
+.code-language-menu input { width: 100%; padding: 8px 10px; border-radius: 7px; background: var(--surface); border: 1px solid var(--line); font-size: 13px; }
+.code-language-menu input:focus { outline: none; border-color: #b7a7d6; }
+.code-language-menu [role=listbox] { overflow-y: auto; max-height: 224px; overscroll-behavior: contain; scrollbar-width: thin; font-size: 13px; color: var(--muted); }
+.code-language-menu button { display: flex; align-items: center; justify-content: space-between; width: 100%; padding: 7px 10px; border: none; border-radius: 6px; background: transparent; color: var(--text); font-size: 13px; cursor: pointer; }
+.code-language-menu button:is(.active, :hover) { background: var(--accent-soft); }
+.code-language-menu button[aria-selected=true] { color: var(--accent); font-weight: 600; }
+.code-language-menu button[aria-selected=true]::after { content: '✓'; }
+.rich-code :is(.hljs-keyword, .hljs-literal, .hljs-selector-tag) { color: #8242ad; }
+.rich-code :is(.hljs-string, .hljs-attr, .hljs-regexp) { color: #167450; }
+.rich-code :is(.hljs-number, .hljs-built_in, .hljs-type) { color: #aa521d; }
+.rich-code :is(.hljs-title, .hljs-name, .hljs-property, .hljs-attribute) { color: #2258a7; }
+.rich-code .hljs-comment { color: #747580; font-style: italic; }
 .rich-attachment { display: block; margin: 8px 0; padding: 6px 9px; color: #553198; background: #f3edf9; border: 1px solid var(--line); border-radius: 5px; text-align: left; }
 .rich-file-link { display: table; margin: 4px 0; text-underline-offset: 2px; overflow-wrap: anywhere; }
 .rich-editor a, .rich-image-reference { color: var(--accent); text-decoration: underline; }

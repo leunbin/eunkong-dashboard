@@ -23,6 +23,7 @@
   "homepage": "https://github.com/leunbin/eunkong-dashboard#readme",
   "private": true,
   "dependencies": {
+    "lowlight": "^3.3.0",
     "lucide-react": "^1.90.0",
     "markdown-it": "^15.0.3",
     "prosemirror-commands": "^1.7.2",

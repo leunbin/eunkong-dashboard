@@ -1,3 +1,4 @@
+import { codeBlock, codeColors } from './codeBlock'
 import { goToNextCell, isInTable, tableEditing } from 'prosemirror-tables'
 import 'prosemirror-tables/style/tables.css'
 import { createTable, exitTable, nextCell, tableView } from './table'
@@ -147,38 +148,22 @@ function deleteCallout(view: EditorView, direction: 'Backspace' | 'Delete') {
 }
 
 function nodeControl(node: Node, view: EditorView, getPos: () => number | undefined): NodeView {
-  const task = node.type === nodes.task_item
-  const dom = document.createElement(task ? 'li' : 'div')
-  dom.className = task ? 'rich-task-item' : 'rich-code'
-  const control = document.createElement(task ? 'input' : 'select')
+  const dom = document.createElement('li')
+  dom.className = 'rich-task-item'
+  const control = document.createElement('input')
   control.contentEditable = 'false'
-  control.setAttribute('aria-label', task ? '체크 항목 완료' : '코드 언어')
-  const contentDOM = document.createElement(task ? 'div' : 'code')
-  if (control instanceof HTMLInputElement) {
-    control.type = 'checkbox'
-    dom.append(control, contentDOM)
-  } else {
-    const pre = document.createElement('pre')
-    pre.append(contentDOM)
-    dom.append(control, pre)
-  }
-
+  control.setAttribute('aria-label', '체크 항목 완료')
+  control.type = 'checkbox'
+  const contentDOM = document.createElement('div')
+  dom.append(control, contentDOM)
   function update(current: Node) {
     if (current.type !== node.type) return false
-    if (control instanceof HTMLInputElement) control.checked = current.attrs.checked
-    else {
-      const languages = new Set(['', 'javascript', 'typescript', 'python', 'html', 'css', 'json', 'bash', 'sql', 'yaml', 'markdown', 'java', 'swift', 'go', 'rust', current.attrs.params || ''])
-      control.replaceChildren(...[...languages].map(language => new Option(language || '언어 선택', language)))
-      control.value = current.attrs.params || ''
-    }
+    control.checked = current.attrs.checked
     return true
   }
-
   control.onchange = () => {
     const pos = getPos()
-    if (pos === undefined) return
-    view.dispatch(view.state.tr.setNodeMarkup(pos, undefined, control instanceof HTMLInputElement
-      ? { checked: control.checked } : { params: control.value }))
+    if (pos !== undefined) view.dispatch(view.state.tr.setNodeMarkup(pos, undefined, { checked: control.checked }))
   }
   update(node)
   return { dom, contentDOM, update, stopEvent: event => event.target === control, ignoreMutation: mutation => control.contains(mutation.target) }
@@ -341,6 +326,7 @@ export function DocumentBody(props: Props) {
         doc: readRichDocument(callbacks.current.value, callbacks.current.relativeRoot),
         plugins: [
           history(),
+          codeColors,
           keymap({
             'Mod-z': undo, 'Mod-Shift-z': redo, 'Mod-y': redo,
             'Mod-b': toggleMark(richSchema.marks.strong),
@@ -370,7 +356,7 @@ export function DocumentBody(props: Props) {
       },
       nodeViews: {
         table: (_, view) => tableView(view),
-        task_item: nodeControl, code_block: nodeControl, raw_source: sourceDisclosure,
+        task_item: nodeControl, code_block: codeBlock, raw_source: sourceDisclosure,
         attachment: node => attachmentView(node, callbacks.current.vault.root, () => {
           setError('')
           void readWorkspaceFile(callbacks.current.vault.root, node.attrs.path).then(previewFile).then(setPreview)
