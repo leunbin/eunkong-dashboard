@@ -125,6 +125,10 @@ export function readRichDocument(source: string, relativeRoot: string) {
         blocks.push(n.attachment.create({ path: ['attachments', block.detail], label: block.text }))
         break
       case 'raw':
+        if (block.detail === 'bullet_list') {
+          blocks.push(...blocksFromSource(block.text))
+          break
+        }
         if (block.detail === 'table') {
           blocks.push(...tableParser.parse(block.text).content.content)
           break

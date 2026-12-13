@@ -100,6 +100,15 @@ test('카드와 첨부를 저장하고 다시 열며, 충돌과 연결 해제를
     await page.keyboard.press('Enter')
   }
 
+  for (const marker of ['-', '*']) {
+    await editor.locator(':scope > p').last().click()
+    await page.keyboard.type(marker + ' ')
+    await page.keyboard.insertText(marker + ' 첫 항목')
+    await page.keyboard.press('Enter')
+    await page.keyboard.insertText(marker + ' 다음 항목')
+    await page.keyboard.press('Tab')
+    await expect(editor.locator('ul ul li').filter({ hasText: marker + ' 다음 항목' })).toBeVisible()
+  }
   await command('제목')
   await page.keyboard.insertText('업무 개요')
   await expect(editor.getByRole('heading', { name: '업무 개요' })).toBeVisible()
@@ -255,6 +264,10 @@ test('카드와 첨부를 저장하고 다시 열며, 충돌과 연결 해제를
   await page.reload()
   await expect(page.getByLabel('업무 제목')).toHaveValue(title)
   await expect(editor.getByRole('heading', { name: '업무 개요' })).toBeVisible()
+  for (const marker of ['-', '*']) {
+    await expect(editor.locator('li > p').filter({ hasText: marker + ' 첫 항목' })).toBeVisible()
+    await expect(editor.locator('ul ul li').filter({ hasText: marker + ' 다음 항목' })).toBeVisible()
+  }
   await expect(editor.locator('.rich-callout')).toContainText('첫 줄')
   await expect(editor.locator('blockquote')).toHaveText('인용문')
   await expect(editor.getByLabel('코드 언어')).toHaveValue('javascript')

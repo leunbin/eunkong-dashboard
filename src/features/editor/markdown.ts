@@ -52,6 +52,9 @@ function parseBlock(raw: string, token: ReturnType<typeof markdown.parse>[number
       block = makeBlock('checklist', lines.map(line => line.slice(2)).join('\n'), '', gap)
     } else if (lines.every(line => /^[-+*] (?!\[[ xX]\] )/.test(line))) {
       block = makeBlock('bullet', lines.map(line => line.slice(2)).join('\n'), '', gap)
+    } else {
+      // Loose and nested lists need the full Markdown structure in the rich editor.
+      block.detail = 'bullet_list'
     }
   } else if (token.type === 'paragraph_open' && !/(^|\n)(?:%%|\[\^)|!\[|\[\[|\]\[|<[^>]+>|\$\$/.test(source)) {
     block = makeBlock('paragraph', source, '', gap)
