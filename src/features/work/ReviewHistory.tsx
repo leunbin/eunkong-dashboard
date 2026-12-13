@@ -74,7 +74,7 @@ export function ReviewHistory({ draft, connected, setDraft }: Props) {
           const previous = current?.card.githubReviews
           if (!current || current.card.id !== id || !previous || linkedPR(previous) !== url) return current
           if (JSON.stringify(previous[0].entries) === JSON.stringify(entries)) return current
-          return { ...current, card: { ...current.card, githubReviews: [{ url, entries }, ...previous.slice(1)] } }
+          return { ...current, card: { ...current.card, githubReviews: [{ url, entries }] } }
         })
         setChecked(new Date().toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' }))
       } catch (e) {

@@ -15,7 +15,7 @@ export function linkedPR(threads?: ReviewThread[]) {
 export function changePR(threads: ReviewThread[] = [], url?: string): ReviewThread[] {
   if (!url) return threads.map(thread => ({ ...thread, detached: true }))
   const selected = threads.find(item => item.url === url)
-  return [{ url, entries: selected?.entries ?? [] }, ...threads.filter(item => item.url !== url)]
+  return [{ url, entries: selected?.entries ?? [] }]
 }
 
 export function parsePullRequest(input: string) {
@@ -37,6 +37,8 @@ export function readThreads(value: unknown): ReviewThread[] | undefined {
       typeof e.time === 'string' && Number.isFinite(Date.parse(e.time)) &&
       (e.line === null || Number.isSafeInteger(e.line)))
     threads.push({ url: target.url, entries, ...(item.detached === true ? { detached: true } : {}) })
+    // Older cards also stored previous PRs after the current one.
+    break
   }
   return threads.length ? threads : undefined
 }

@@ -116,7 +116,8 @@ function Picker({ binding, card, picker, connected, kind, url, linkIssue, linkPR
           </button>)}
       </div>
       {result?.truncated && <p>최근 변경된 항목만 표시됩니다. 이전 항목은 URL로 연결하세요.</p>}
-      {url && <p>연결을 해제해도 GitHub 원본과 저장된 리뷰는 유지됩니다.</p>}
+      {url && issue && <p>연결을 해제해도 GitHub 원본은 유지됩니다.</p>}
+      {!issue && !!card.githubReviews?.length && <p>다른 PR을 연결하면 이 업무에서 이전 PR의 리뷰와 댓글이 삭제됩니다. 직접 쓴 메모와 GitHub 원본은 유지됩니다. 연결만 해제하면 리뷰도 남습니다.</p>}
       <footer>
         {url && <button className="button quiet danger" disabled={busy} onClick={() => apply()}>연결 해제</button>}
         {issue ? <button className="button quiet" disabled={busy || !connected || !card.title.trim() || card.title.trim() === '제목 없음'}
