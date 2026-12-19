@@ -91,6 +91,7 @@ function attachmentView(node: Node, root: FileSystemDirectoryHandle, open: () =>
       if (disposed) return
       url = imageObjectUrl(file)
       if (!url) return showFailure('지원하지 않는 이미지 형식입니다')
+      if (imageType(file) === 'image/svg+xml') dom.classList.add('rich-svg-attachment')
       const image = document.createElement('img')
       image.alt = node.attrs.label
       image.decoding = 'async'

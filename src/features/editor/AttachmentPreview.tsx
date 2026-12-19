@@ -51,7 +51,7 @@ export function AttachmentPreview({ preview, onClose }: { preview: Preview; onCl
   return <dialog className="preview" ref={dialog} aria-label="첨부 미리보기" onClose={onClose}>
     <div className="picker-heading"><strong>{preview.file.name}</strong>
       <button className="button small" onClick={() => dialog.current?.close()}>닫기</button></div>
-    {preview.image ? <img src={preview.image} alt={preview.file.name} /> : <pre>{preview.text}</pre>}
+    {preview.image ? <img className={imageType(preview.file) === 'image/svg+xml' ? 'svg-preview' : undefined} src={preview.image} alt={preview.file.name} /> : <pre>{preview.text}</pre>}
     <button className="button small" onClick={() => downloadAttachment(preview.file)}>다운로드</button>
   </dialog>
 }
