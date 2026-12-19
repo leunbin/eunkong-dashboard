@@ -84,16 +84,20 @@ function attachmentView(node: Node, root: FileSystemDirectoryHandle, open: () =>
   let disposed = false
 
   if (node.attrs.image) {
+    const showFailure = (reason: string) => {
+      if (!disposed) dom.textContent = node.attrs.label + ' · ' + reason
+    }
     void readWorkspaceFile(root, node.attrs.path).then(file => {
       if (disposed) return
       url = imageObjectUrl(file)
-      if (!url) return
+      if (!url) return showFailure('지원하지 않는 이미지 형식입니다')
       const image = document.createElement('img')
       image.alt = node.attrs.label
       image.decoding = 'async'
       image.onload = () => { if (!disposed) dom.replaceChildren(image) }
+      image.onerror = () => showFailure('이미지를 표시할 수 없습니다. 파일 내용을 확인해 주세요')
       image.src = url
-    }).catch(() => {})
+    }).catch(() => showFailure('첨부 파일을 읽을 수 없습니다'))
   }
 
   return {

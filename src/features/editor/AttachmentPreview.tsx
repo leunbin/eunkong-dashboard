@@ -11,6 +11,8 @@ const imageTypes: Record<string, string> = {
 }
 
 export function imageType(file: Pick<File, 'type' | 'name'>) {
+  // Some file providers report SVG as XML or plain text.
+  if (/\.svg$/i.test(file.name)) return imageTypes.svg
   if (Object.values(imageTypes).includes(file.type) || file.type === 'image/vnd.microsoft.icon') return file.type
   if (!file.type || file.type === 'application/octet-stream') {
     const extension = file.name.split('.').at(-1)?.toLowerCase() ?? ''

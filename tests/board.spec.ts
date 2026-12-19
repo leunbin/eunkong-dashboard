@@ -181,10 +181,15 @@ test('카드와 첨부를 저장하고 다시 열며, 충돌과 연결 해제를
   expect(await inlineImage.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBe(192)
 
   const svgName = '도형.svg'
-  const [svgChooser] = await Promise.all([page.waitForEvent('filechooser'), command('이미지 첨부')])
+  await editor.locator(':scope > p').last().click()
+  await page.keyboard.press('/')
+  const [svgChooser] = await Promise.all([
+    page.waitForEvent('filechooser'),
+    page.getByRole('option', { name: '이미지 첨부' }).click(),
+  ])
   expect(await svgChooser.element().getAttribute('accept')).toContain('image/svg+xml')
   await svgChooser.setFiles({
-    name: svgName, mimeType: 'image/svg+xml',
+    name: svgName, mimeType: 'application/xml',
     buffer: Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="64" height="32"><rect width="64" height="32"/></svg>'),
   })
   const svgImage = editor.getByRole('img', { name: svgName })
