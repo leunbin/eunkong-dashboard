@@ -513,7 +513,7 @@ export function DocumentBody(props: Props) {
     </div>}
     {menu && <SlashMenu element={menuElement} left={menu.left} top={menu.top} maxHeight={menu.maxHeight}
       options={menu.options} selectedIndex={menu.index} onChoose={command => void choose(command, menu)} />}
-    <input hidden type="file" accept="image/png,image/jpeg,image/gif,image/webp,image/avif,image/bmp,.ico" ref={fileInput} onChange={event => {
+    <input hidden type="file" accept="image/png,image/jpeg,image/gif,image/webp,image/avif,image/bmp,.ico,image/svg+xml,.svg" ref={fileInput} onChange={event => {
       const file = event.currentTarget.files?.[0]
       event.currentTarget.value = ''
       void upload(file)

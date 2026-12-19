@@ -180,6 +180,16 @@ test('카드와 첨부를 저장하고 다시 열며, 충돌과 연결 해제를
   await expect(inlineImage).toBeVisible()
   expect(await inlineImage.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBe(192)
 
+  const svgName = '도형.svg'
+  const [svgChooser] = await Promise.all([page.waitForEvent('filechooser'), command('이미지 첨부')])
+  expect(await svgChooser.element().getAttribute('accept')).toContain('image/svg+xml')
+  await svgChooser.setFiles({
+    name: svgName, mimeType: 'image/svg+xml',
+    buffer: Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="64" height="32"><rect width="64" height="32"/></svg>'),
+  })
+  const svgImage = editor.getByRole('img', { name: svgName })
+  await expect(svgImage).toHaveJSProperty('naturalWidth', 64)
+
   await page.evaluate(async () => {
     const root = await navigator.storage.getDirectory()
     const folder = await root.getDirectoryHandle('참고', { create: true })
@@ -284,6 +294,7 @@ test('카드와 첨부를 저장하고 다시 열며, 충돌과 연결 해제를
   await expect(table.locator('td').first()).toHaveText('이름')
   await expect(table.locator('td').nth(1)).toContainText('값 | 비고')
   await expect(table.locator('td').nth(1).locator('br')).toHaveCount(1)
+  await expect(svgImage).toHaveJSProperty('naturalWidth', 64)
   await expect(inlineImage).toBeVisible()
   await editor.getByRole('link', { name: attachmentTitle, exact: true }).first().click()
   const preview = page.getByRole('dialog', { name: '첨부 미리보기' })
